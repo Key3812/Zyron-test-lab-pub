@@ -7,6 +7,7 @@ import {
   Circle,
   Download,
   Eraser,
+  FlaskConical,
   Grid3x3,
   GripHorizontal,
   Maximize2,
@@ -62,6 +63,7 @@ export function TeacherBoardView({
   onSelectTopic,
   onBackToTopics,
   onSwitchToStudent,
+  onOpenTeacherLab,
 }) {
   const boardRef = useRef(null);
   const wrapperRef = useRef(null);
@@ -430,6 +432,17 @@ export function TeacherBoardView({
             <Play className="w-3.5 h-3.5" />
             <span>Testni boshlash</span>
           </button>
+
+          {onOpenTeacherLab && (
+            <button
+              type="button"
+              onClick={onOpenTeacherLab}
+              className="interactive-press glass-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-amber-200 hover:border-amber-400/50 inline-flex items-center gap-1.5"
+            >
+              <FlaskConical className="w-3.5 h-3.5" />
+              <span>Ochiq Lab (o'qituvchi)</span>
+            </button>
+          )}
 
           <button
             type="button"

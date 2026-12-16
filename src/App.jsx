@@ -15,7 +15,10 @@ import { TopNavBar } from './components/TopNavBar.jsx';
 import { TopicsCatalogView } from './components/TopicsCatalogView.jsx';
 import { SpatialTestView } from './components/SpatialTestView.jsx';
 import { SpatialOpenLabView } from './components/SpatialOpenLabView.jsx';
+import { LabErrorBoundary } from './components/LabErrorBoundary.jsx';
+import { LessonIntroView } from './components/LessonIntroView.jsx';
 import { TeacherBoardView } from './components/TeacherBoardView.jsx';
+import { mergeCompletedTopics, markTopicComplete } from './data/progressStore.js';
 import { SolarSystemSandboxView } from './components/SolarSystemSandboxView.jsx';
 import { AuthDialog } from './components/AuthDialog.jsx';
 import { LeaderboardDialog } from './components/LeaderboardDialog.jsx';
@@ -39,6 +42,9 @@ export default function App() {
   // Open Lab state
   const [openLab, setOpenLab] = useState(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [introTopicId, setIntroTopicId] = useState(topicId);
+  const [teacherMode, setTeacherMode] = useState(false);
+  const [completedTopics, setCompletedTopics] = useState(() => mergeCompletedTopics(null));
 
   // Auth & Leaderboard state
   const [userProfile, setUserProfile] = useState(() => getLocalUser());
@@ -50,11 +56,19 @@ export default function App() {
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [isLeaderboardOpen, setIsLeaderboardOpen] = useState(false);
 
-  const generatingRef = useRef(false);
   const stageControlsRef = useRef(null);
   const topicMeta = useMemo(() => findTopicMeta(topicId) || findTopicMeta(26), [topicId]);
+  const introMeta = useMemo(() => findTopicMeta(introTopicId) || topicMeta, [introTopicId, topicMeta]);
   const currentProblem = quizProblems[quizIndex] || null;
   const currentSelected = selectedLetters[quizIndex] || null;
+
+  useEffect(() => {
+    setCompletedTopics(mergeCompletedTopics(userProfile));
+  }, [userProfile]);
+
+  useEffect(() => {
+    if (quizFinished && topicId) setCompletedTopics(markTopicComplete(topicId));
+  }, [quizFinished, topicId]);
 
   const refreshLeaderboard = useCallback(async () => {
     setIsRefreshingBoard(true);
@@ -118,8 +132,6 @@ export default function App() {
   }, [refreshLeaderboard]);
 
   const loadSession = useCallback(async (targetTopicId, targetDifficulty, targetMode) => {
-    if (generatingRef.current) return;
-    generatingRef.current = true;
     setIsGenerating(true);
 
     try {
@@ -140,7 +152,6 @@ export default function App() {
         setSelectedLetters({});
       }
     } finally {
-      generatingRef.current = false;
       setIsGenerating(false);
     }
   }, []);
@@ -233,15 +244,35 @@ export default function App() {
 
   const handleLaunchTopic = (newTopicId, viewMode) => {
     setTopicId(newTopicId);
+    if (viewMode === 'quiz_10') {
+      // Har darsdan oldin nazariy kiritish (3D animatsiya + formula) ochiladi.
+      setIntroTopicId(newTopicId);
+      setActiveView('intro');
+      return;
+    }
     setActiveView(viewMode);
     if (viewMode === 'open_lab') loadSession(newTopicId, difficulty, 'open_lab');
     else loadSession(newTopicId, difficulty, 'quiz_10');
   };
 
+  const handleStartPractice = () => {
+    loadSession(introTopicId, difficulty, 'quiz_10');
+    setActiveView('quiz_10');
+  };
+
+  const handleOpenTeacherLab = () => {
+    setTeacherMode(true);
+    loadSession(topicId, difficulty, 'open_lab');
+    setActiveView('open_lab');
+  };
+
   const handleChangeView = (view) => {
     setActiveView(view);
-    if (view === 'open_lab' && (!openLab || openLab.topicId !== topicId)) {
-      loadSession(topicId, difficulty, 'open_lab');
+    if (view === 'open_lab') {
+      if (activeView !== 'teacher') setTeacherMode(false);
+      if (!openLab || openLab.topicId !== topicId) {
+        loadSession(topicId, difficulty, 'open_lab');
+      }
     } else if ((view === 'quiz_10' || view === 'teacher') && (!currentProblem || currentProblem.topicId !== topicId)) {
       loadSession(topicId, difficulty, 'quiz_10');
     }
@@ -306,6 +337,15 @@ export default function App() {
           />
         )}
 
+        {activeView === 'intro' && (
+          <LessonIntroView
+            topicMeta={introMeta}
+            ecoMode={ecoMode}
+            onBack={() => setActiveView('catalog')}
+            onStartPractice={handleStartPractice}
+          />
+        )}
+
         {activeView === 'quiz_10' && (
           <SpatialTestView
             topicMeta={topicMeta}
@@ -330,13 +370,17 @@ export default function App() {
         )}
 
         {activeView === 'open_lab' && (
-          <SpatialOpenLabView
-            lab={openLab}
-            isLoading={isGenerating}
-            ecoMode={ecoMode}
-            onNextLab={() => loadSession(topicId, difficulty, 'open_lab')}
-            onLabSolved={(pts) => recordScore({ scoreDelta: pts, solvedDelta: 1, correctDelta: 1 })}
-          />
+          <LabErrorBoundary onBack={() => handleChangeView('catalog')}>
+            <SpatialOpenLabView
+              lab={openLab}
+              isLoading={isGenerating}
+              ecoMode={ecoMode}
+              completedTopics={completedTopics}
+              isTeacher={teacherMode || Boolean(userProfile?.role === 'teacher')}
+              onNextLab={() => loadSession(topicId, difficulty, 'open_lab')}
+              onLabSolved={(pts) => recordScore({ scoreDelta: pts, solvedDelta: 1, correctDelta: 1 })}
+            />
+          </LabErrorBoundary>
         )}
 
         {activeView === 'teacher' && (
@@ -350,6 +394,7 @@ export default function App() {
             }}
             onBackToTopics={() => setActiveView('catalog')}
             onSwitchToStudent={() => handleChangeView('quiz_10')}
+            onOpenTeacherLab={handleOpenTeacherLab}
           />
         )}
 
