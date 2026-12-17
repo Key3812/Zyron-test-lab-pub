@@ -3,6 +3,7 @@ import {
   Box,
   Circle,
   FlaskConical,
+  KeyRound,
   Link2,
   Lock,
   LockOpen,
@@ -41,6 +42,7 @@ import {
   getUnlockedAssets,
 } from '../data/constructorAssets.js';
 import { findTopicMeta } from '../data/innovaCatalog.js';
+import { TOTAL_TOPICS } from '../data/labAccess.js';
 
 const DEFAULT_SETTINGS = { gravity: 9.81, airResistance: 0, friction: 0.25 };
 
@@ -100,6 +102,9 @@ export function SpatialOpenLabView({
   ecoMode = false,
   completedTopics = [],
   isTeacher = false,
+  developerUnlock = false,
+  onToggleDeveloperUnlock,
+  labAccess,
   onNextLab,
   onLabSolved,
 }) {
@@ -115,19 +120,28 @@ export function SpatialOpenLabView({
   const [hint, setHint] = useState('');
   const [telemetry, setTelemetry] = useState(null);
   const [speed, setSpeed] = useState(1);
+  // Dev/tester rejimi: o'qituvchi profiliga o'tmagan holda barcha assetlarni ochadi.
+  // App darajasida developerUnlock berilgan bo'lsa u ustun bo'ladi (nav bar toggle).
+  const [internalDevUnlock, setInternalDevUnlock] = useState(false);
+  const devUnlockAll = Boolean(developerUnlock || internalDevUnlock);
+  const toggleDevUnlock = () => {
+    if (typeof onToggleDeveloperUnlock === 'function') onToggleDeveloperUnlock();
+    else setInternalDevUnlock((v) => !v);
+  };
+  const effectiveTeacher = isTeacher || devUnlockAll;
 
   const topicId = lab?.topicId || 26;
   const topicMeta = useMemo(() => findTopicMeta(topicId), [topicId]);
   const availableAssets = useMemo(
-    () => getAvailableAssets(completedTopics, isTeacher),
-    [completedTopics, isTeacher]
+    () => getAvailableAssets(completedTopics, effectiveTeacher),
+    [completedTopics, effectiveTeacher]
   );
   const selectedAsset = assets.find((a) => a.id === selectedId) || null;
   const selectedBody = world?.bodies.find((b) => b.id === selectedId) || null;
 
   // Yangi mavzu/progressdan keyin yangi konstruktsiya.
   useEffect(() => {
-    const unlocked = getUnlockedAssets(completedTopics, isTeacher);
+    const unlocked = getUnlockedAssets(completedTopics, effectiveTeacher);
     const initial = unlocked.slice(0, 4).map((item, idx) => {
       const p = getDefaultSpawnPosition(idx);
       return makeSpawnAsset(item.asset, { x: p.x, y: 0, z: p.z });
@@ -145,7 +159,7 @@ export function SpatialOpenLabView({
     setTelemetry(null);
     setWorldVersion((v) => v + 1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [topicId, completedTopics, isTeacher]);
+  }, [topicId, completedTopics, effectiveTeacher]);
 
   // Dunyo sozlamalari.
   useEffect(() => {
@@ -244,7 +258,7 @@ export function SpatialOpenLabView({
     const assetId = SKETCH_ASSET_BY_TYPE[shape.assetId] || shape.assetId;
     const base = getAssetById(assetId);
     if (!base) return;
-    const unlock = getAssetUnlockState(base, completedTopics, isTeacher);
+    const unlock = getAssetUnlockState(base, completedTopics, effectiveTeacher);
     if (!unlock.unlocked) {
       setHint(unlock.locked?.hint || 'Bu asset yopiq. O\'qituvchi rejimi barchasini ochadi.');
       return;
@@ -352,13 +366,13 @@ export function SpatialOpenLabView({
               <span className="px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-[10px] font-mono text-slate-300">
                 {topicId}-mavzu
               </span>
-              {isTeacher ? (
+              {effectiveTeacher ? (
                 <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-[10px] font-semibold text-emerald-200">
-                  o\'qituvchi • 100%
+                  {isTeacher ? "o'qituvchi • 100%" : 'dev • unlock all • 100%'}
                 </span>
               ) : (
                 <span className="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/35 text-[10px] font-semibold text-sky-200">
-                  xomashyo: {completedTopics.length} mavzu
+                  xomashyo: {completedTopics.length}/{TOTAL_TOPICS} mavzu
                 </span>
               )}
             </div>
@@ -392,6 +406,25 @@ export function SpatialOpenLabView({
           </button>
           <button
             type="button"
+            onClick={toggleDevUnlock}
+            aria-pressed={devUnlockAll} disabled={isTeacher}
+            className={`interactive-press glass-pill px-3 py-2 rounded-xl text-[11px] font-semibold inline-flex items-center gap-1.5 ${
+              devUnlockAll
+                ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-100'
+                : 'text-slate-200 hover:border-white/30'
+            }`}
+            title={
+              devUnlockAll
+                ? 'Dev/tester: barcha assetlar ochilgan. Bosishda yopadi.'
+                : 'Dev/tester: barcha assetlar va mavzularni bitta bosish bilan ochish'
+            }
+          >
+            <Zap className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">{devUnlockAll ? 'Dev: Ochiq' : 'Dev: Unlock All'}</span>
+            <span className="sm:hidden">Dev</span>
+          </button>
+          <button
+            type="button"
             onClick={resetSimulation}
             className="interactive-press glass-pill px-3 py-2 rounded-xl text-[11px] font-semibold text-slate-200 hover:border-white/30 inline-flex items-center gap-1.5"
           >
@@ -414,7 +447,7 @@ export function SpatialOpenLabView({
             <Box className="w-3.5 h-3.5 text-amber-300" /> Assets
           </h2>
           <span className="text-[10px] font-mono text-slate-400">
-            {isTeacher ? '100%' : `${unlockedCount}/${CONSTRUCTOR_ASSETS.length}`}
+            {effectiveTeacher ? '100%' : `${unlockedCount}/${CONSTRUCTOR_ASSETS.length}`}
           </span>
         </div>
 
@@ -463,8 +496,8 @@ export function SpatialOpenLabView({
         </div>
 
         <div className="mt-2 rounded-lg bg-black/35 px-2.5 py-2 text-[10px] leading-relaxed text-slate-400">
-          {isTeacher
-            ? 'O\'qituvchi rejimida barcha assetlar ochilgan. O\'zingiz qurib, test qiling.'
+          {effectiveTeacher
+            ? 'O\'qituvchi/dev rejimida barcha assetlar ochilgan. O\'zingiz qurib, test qiling.'
             : 'Faqat topshirilgan mavzularning assetlari ochilgan. Yopiq assetning qaysi paragraf kerakligi ko\'rsatiladi.'}
         </div>
       </aside>

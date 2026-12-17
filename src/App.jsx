@@ -19,6 +19,10 @@ import { LabErrorBoundary } from './components/LabErrorBoundary.jsx';
 import { LessonIntroView } from './components/LessonIntroView.jsx';
 import { TeacherBoardView } from './components/TeacherBoardView.jsx';
 import { mergeCompletedTopics, markTopicComplete } from './data/progressStore.js';
+import {
+  DEV_UNLOCK_STORAGE_KEY,
+  getLabAccessSummary,
+} from './data/labAccess.js';
 import { SolarSystemSandboxView } from './components/SolarSystemSandboxView.jsx';
 import { AuthDialog } from './components/AuthDialog.jsx';
 import { LeaderboardDialog } from './components/LeaderboardDialog.jsx';
@@ -45,6 +49,33 @@ export default function App() {
   const [introTopicId, setIntroTopicId] = useState(topicId);
   const [teacherMode, setTeacherMode] = useState(false);
   const [completedTopics, setCompletedTopics] = useState(() => mergeCompletedTopics(null));
+
+  // Developer/tester "Unlock All" — barcha mavzu va assetlarni bitta bosishda ochadi,
+  // o'qituvchi profiliga o'tish shart emas. Holat localStorage'da saqlanadi.
+  const [developerUnlock, setDeveloperUnlock] = useState(() => {
+    try {
+      return window.localStorage.getItem(DEV_UNLOCK_STORAGE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleDeveloperUnlock = useCallback(() => {
+    setDeveloperUnlock((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(DEV_UNLOCK_STORAGE_KEY, next ? '1' : '0');
+      } catch {
+        // storage mavjud emas — o'zgartirishni baribir qo'llaymiz
+      }
+      return next;
+    });
+  }, []);
+
+  const labAccess = useMemo(
+    () => getLabAccessSummary({ completedTopics, isTeacher: teacherMode, developerUnlock }),
+    [completedTopics, teacherMode, developerUnlock]
+  );
 
   // Auth & Leaderboard state
   const [userProfile, setUserProfile] = useState(() => getLocalUser());
@@ -318,6 +349,9 @@ export default function App() {
           setIsLeaderboardOpen(true);
         }}
         onOpenAuth={() => setIsAuthOpen(true)}
+        developerUnlock={developerUnlock}
+        onToggleDeveloperUnlock={toggleDeveloperUnlock}
+        labAccess={labAccess}
       />
 
       <main className="flex-1">
@@ -377,6 +411,9 @@ export default function App() {
               ecoMode={ecoMode}
               completedTopics={completedTopics}
               isTeacher={teacherMode || Boolean(userProfile?.role === 'teacher')}
+              developerUnlock={developerUnlock}
+              onToggleDeveloperUnlock={toggleDeveloperUnlock}
+              labAccess={labAccess}
               onNextLab={() => loadSession(topicId, difficulty, 'open_lab')}
               onLabSolved={(pts) => recordScore({ scoreDelta: pts, solvedDelta: 1, correctDelta: 1 })}
             />

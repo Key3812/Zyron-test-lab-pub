@@ -10,7 +10,7 @@
  *
  * Namuna:
  *   14: {
- *     formula: '\\\\vec{F} = m\\\\vec{a}',
+ *     formula: '\\vec{F} = m\\vec{a}',
  *     variables: [
  *       { symbol: 'F', name: 'Kuch', unit: 'N', note: 'Vector' },
  *       ...
@@ -39,7 +39,7 @@ const p = (key, label, min, max, step, defaultValue, unit, simKey = key) => ({
 
 const THEORY_OVERRIDES = {
   14: {
-    formula: '\\\\vec{F} = m\\\\vec{a}',
+    formula: '\\vec{F} = m\\vec{a}',
     variables: [
       v('F', 'Natija kuchi', 'N', 'Kuch vektori'),
       v('m', 'Massa', 'kg', 'Jismning massasi'),
@@ -53,7 +53,7 @@ const THEORY_OVERRIDES = {
     ],
   },
   16: {
-    formula: '\\\\vec{F} = m\\\\vec{a}',
+    formula: '\\vec{F} = m\\vec{a}',
     variables: [
       v('F', 'Natija kuchi', 'N', ''),
       v('m', 'Massa', 'kg', ''),
@@ -67,7 +67,7 @@ const THEORY_OVERRIDES = {
     ],
   },
   17: {
-    formula: 'm_1\\\\vec{v}_1 + m_2\\\\vec{v}_2 = m_1\\\\vec{v}_1\' + m_2\\\\vec{v}_2\'',
+    formula: 'm_1\\vec{v}_1 + m_2\\vec{v}_2 = m_1\\vec{v}_1\' + m_2\\vec{v}_2\'',
     variables: [
       v('m1', 'Birinchi massa', 'kg', ''),
       v('m2', 'Ikkinchi massa', 'kg', ''),
@@ -85,7 +85,7 @@ const THEORY_OVERRIDES = {
     ],
   },
   18: {
-    formula: 'F = G\\\\frac{m_1 m_2}{r^2}',
+    formula: 'F = G\\frac{m_1 m_2}{r^2}',
     variables: [
       v('F', 'Tortishish kuchi', 'N', ''),
       v('G', 'Gravitatsiyay qonuniy koeffitsiyent', 'N·m²/kg²', '6.674×10⁻¹¹'),
@@ -102,11 +102,11 @@ const THEORY_OVERRIDES = {
     ],
   },
   20: {
-    formula: 'F = -k\\\\Delta x',
+    formula: 'F = -k\\Delta x',
     variables: [
       v('F', 'Elastiklik kuchi', 'N', ''),
       v('k', 'Prujina qattiqlik', 'N/m', ''),
-      v('\\\\Delta x', 'Deformatsiya', 'm', ''),
+      v('\\Delta x', 'Deformatsiya', 'm', ''),
     ],
     applies: 'Prujina (yoki deformatsiyalangan poyabzar) kuchi deformatsiyaga proporsional. Kichik deformatsiyalarda va elastik sohada aniq.',
     boundaries: 'Ruboff chegarasidan keyin kuch deformatsiyadan mustaqil bo’lishi mumkin; plastik deformatsiya yuz bergunda formula amalga oshmaydi. Massasiz prujina deb qabul qilinadi.',
@@ -130,7 +130,7 @@ const THEORY_OVERRIDES = {
     ],
   },
   23: {
-    formula: 'y = y_0 + v_{0y}t - \\\\frac{1}{2}gt^2',
+    formula: 'y = y_0 + v_{0y}t - \\frac{1}{2}gt^2',
     variables: [
       v('y', "Vertikal pozitsiya", 'm', ''),
       v('y0', 'Boshlang’ichi balandlik', 'm', ''),
@@ -146,7 +146,7 @@ const THEORY_OVERRIDES = {
     ],
   },
   25: {
-    formula: 'R = \\\\frac{v_0^2 \\\\sin(2\\\\alpha)}{g}',
+    formula: 'R = \\frac{v_0^2 \\sin(2\\alpha)}{g}',
     variables: [
       v('R', "Maksimal masofa (range)", 'm', ''),
       v('v0', 'Boshlang’ichi tezlik', 'm/s', ''),
@@ -161,7 +161,7 @@ const THEORY_OVERRIDES = {
     ],
   },
   26: {
-    formula: 'v = \\\\sqrt{\\\\frac{GM}{r}}',
+    formula: 'v = \\sqrt{\\frac{GM}{r}}',
     variables: [
       v('v', 'Doiraviy orbital tezlik', 'm/s', ''),
       v('G', 'Gravitatsiyay qonuni', 'N·m²/kg²', ''),
@@ -176,7 +176,7 @@ const THEORY_OVERRIDES = {
     ],
   },
   33: {
-    formula: 'm_1\\\\vec{v}_1 + m_2\\\\vec{v}_2 = (m_1+m_2)\\\\vec{v}\'',
+    formula: 'm_1\\vec{v}_1 + m_2\\vec{v}_2 = (m_1+m_2)\\vec{v}\'',
     variables: [
       v('m1', 'Birinchi massa', 'kg', ''),
       v('m2', 'Ikkinchi massa', 'kg', ''),
@@ -193,7 +193,7 @@ const THEORY_OVERRIDES = {
     ],
   },
   42: {
-    formula: 'F_2 = F_1 \\\\frac{A_2}{A_1}',
+    formula: 'F_2 = F_1 \\frac{A_2}{A_1}',
     variables: [
       v('F1', 'Kirish kuchi', 'N', ''),
       v('F2', 'Chiqish kuchi', 'N', ''),
@@ -208,7 +208,7 @@ const THEORY_OVERRIDES = {
     ],
   },
   47: {
-    formula: 'F_b = \\\\rho V g',
+    formula: 'F_b = \\rho V g',
     variables: [
       v('Fb', "Arximed kuchi", 'N', ''),
       v('ρ', "Suyulik zichligi", 'kg/m³', ''),
@@ -223,14 +223,14 @@ const THEORY_OVERRIDES = {
     ],
   },
   51: {
-    formula: 'T = 2\\\\pi\\\\sqrt{\\\\frac{L}{g}}',
+    formula: 'T = 2\\pi\\sqrt{\\frac{L}{g}}',
     variables: [
       v('T', "Tebranish davri", 's', ''),
       v('L', "Mayatnik uzunligi", 'm', ''),
       v('g', "Gravitatsiya tezligi", 'm/s²', ''),
     ],
     applies: "Kichik burchaklari bilan silliq tebrayotgan oddiy mayatnikning garmonik davri. \(L\) o’zakdan og’iz ag’zadagi uzunlik.",
-    boundaries: "Boshak kattа bo’lsa, aniq Teng-Moyler tenglamasi kerak; \(T = 4\\\\sqrt{L/g}\\\\cdot K(\\\\sin(\\\\theta_0/2))\). Mayatnikning massasi davrivga ta’sir qilmaydi (silliq zanjir).",
+    boundaries: "Boshak kattа bo’lsa, aniq Teng-Moyler tenglamasi kerak; \(T = 4\\sqrt{L/g}\\cdot K(\\sin(\\theta_0/2))\). Mayatnikning massasi davrivga ta’sir qilmaydi (silliq zanjir).",
     params: [
       p('L', 'L (m)', 0.1, 20, 0.01, 2, 'm', 'L'),
       p('g', 'g (m/s²)', 0, 25, 0.01, 9.81, 'm/s²', 'g'),
@@ -253,7 +253,7 @@ const THEORY_OVERRIDES = {
     ],
   },
   64: {
-    formula: '\\\\frac{p_1}{T_1} = \\\\frac{p_2}{T_2}',
+    formula: '\\frac{p_1}{T_1} = \\frac{p_2}{T_2}',
     variables: [
       v('p1', 'Boshlang’ichi bosim', 'Pa', ''),
       v('T1', 'Boshlang’ichi harorat', 'K', ''),
@@ -268,7 +268,7 @@ const THEORY_OVERRIDES = {
     ],
   },
   78: {
-    formula: 'F = k\\\\frac{|q_1 q_2|}{r^2}',
+    formula: 'F = k\\frac{|q_1 q_2|}{r^2}',
     variables: [
       v('F', "Elektr tortishish/karshilash kuchi", 'N', ''),
       v('k', "Elektr konstitutiy koeffitsiyenti", 'N·m²/C²', '8.988×10⁹'),
@@ -284,7 +284,7 @@ const THEORY_OVERRIDES = {
     ],
   },
   86: {
-    formula: 'C = Q\\\\Delta V',
+    formula: 'C = Q\\Delta V',
     variables: [
       v('C', "Kondensator sig’imi", 'F', ''),
       v('Q', "Zaryad", 'C', ''),
@@ -298,7 +298,7 @@ const THEORY_OVERRIDES = {
     ],
   },
   89: {
-    formula: 'I = \\\\frac{Q}{t}',
+    formula: 'I = \\frac{Q}{t}',
     variables: [
       v('I', "Elektrik toki", 'A', ''),
       v('Q', "O’tkazilgan zaryad", 'C', ''),
@@ -312,7 +312,7 @@ const THEORY_OVERRIDES = {
     ],
   },
   91: {
-    formula: '\\\\frac{1}{R_{total}} = \\\\frac{1}{R_1} + \\\\frac{1}{R_2}',
+    formula: '\\frac{1}{R_{total}} = \\frac{1}{R_1} + \\frac{1}{R_2}',
     variables: [
       v('Rtotal', "Umumiy qarshilik (parallel)", 'Ω', ''),
       v('R1', 'Birinchi qarshilik', 'Ω', ''),
@@ -326,7 +326,7 @@ const THEORY_OVERRIDES = {
     ],
   },
   104: {
-    formula: 'F = I L B \\\\sin\\\\alpha',
+    formula: 'F = I L B \\sin\\alpha',
     variables: [
       v('F', "Magnit maydonda tok bilan boshlanadigan kuch", 'N', ''),
       v('I', "Tok kuchi", 'A', ''),
@@ -342,7 +342,7 @@ const THEORY_OVERRIDES = {
     ],
   },
   106: {
-    formula: 'F = qvB \\\\sin\\\\alpha',
+    formula: 'F = qvB \\sin\\alpha',
     variables: [
       v('F', "Lorens kuchi", 'N', ''),
       v('q', "Zaryad", 'C', ''),
@@ -358,7 +358,7 @@ const THEORY_OVERRIDES = {
     ],
   },
   123: {
-    formula: 'n_1\\\\sin\\\\theta_1 = n_2\\\\sin\\\\theta_2',
+    formula: 'n_1\\sin\\theta_1 = n_2\\sin\\theta_2',
     variables: [
       v('n1', "Birinchi muhit sindirishi", '', ''),
       v('θ1', "Birinchi burchak", '°', ''),
@@ -373,7 +373,7 @@ const THEORY_OVERRIDES = {
     ],
   },
   129: {
-    formula: '\\\\frac{1}{f} = \\\\frac{1}{d_o} + \\\\frac{1}{d_i}',
+    formula: '\\frac{1}{f} = \\frac{1}{d_o} + \\frac{1}{d_i}',
     variables: [
       v('f', "Linza fokus masofasi", 'm', ''),
       v('do', "Jism uzoqligi", 'm', ''),
@@ -400,7 +400,7 @@ const THEORY_OVERRIDES = {
     ],
   },
   140: {
-    formula: 'E = h\\\\nu',
+    formula: 'E = h\\nu',
     variables: [
       v('E', "Foton energiyasi", 'J', ''),
       v('h', "Plank kontenti", 'J·s', '6.626×10⁻³⁴'),
@@ -416,7 +416,7 @@ const THEORY_OVERRIDES = {
 
 const SCENE_THEORY = {
   rectilinear_motion: {
-    formula: 's = v_0 t + \\\\frac{1}{2} a t^2',
+    formula: 's = v_0 t + \\frac{1}{2} a t^2',
     variables: [
       v('s', "Saroх (ko’chish)", 'm', ''),
       v('v0', 'Boshlang’ichi tezlik', 'm/s', ''),
@@ -432,7 +432,7 @@ const SCENE_THEORY = {
     ],
   },
   two_body_pursuit: {
-    formula: '\\\\frac{dx}{dt} = v_1 - v_2',
+    formula: '\\frac{dx}{dt} = v_1 - v_2',
     variables: [
       v('v1', 'Uchragan jism tezligi', 'm/s', ''),
       v('v2', 'Quvvatlovchi jism tezligi', 'm/s', ''),
@@ -446,7 +446,7 @@ const SCENE_THEORY = {
     ],
   },
   circular_transmission: {
-    formula: 'v = \\\\omega r',
+    formula: 'v = \\omega r',
     variables: [
       v('v', 'Chiziqlik tezlik', 'm/s', ''),
       v('ω', 'Burchak tezligi', 'rad/s', ''),
@@ -460,7 +460,7 @@ const SCENE_THEORY = {
     ],
   },
   inclined_plane_forces: {
-    formula: 'F_\\\\parallel = m g \\\\sin\\\\alpha,\\\\quad F_\\\\perp = m g \\\\cos\\\\alpha',
+    formula: 'F_\\parallel = m g \\sin\\alpha,\\quad F_\\perp = m g \\cos\\alpha',
     variables: [
       v('m', 'Massa', 'kg', ''),
       v('g', "Gravitatsiya tezligi", 'm/s²', ''),
@@ -468,8 +468,8 @@ const SCENE_THEORY = {
       v('Fparallel', "Sirtga parallel kuch", 'N', ''),
       v('Fperp', "Sirtga perpendicular kuch", 'N', ''),
     ],
-    applies: "Naklonidora jismga ta’sir qiluvchi gvaytaris kuchi parallel/perpendicular komponentlariga ajratiladi. Agrash kuchi \(F_f = \\\\mu F_\\\\perp\).",
-    boundaries: "Sirt tekis, juda kichik tezlikda agrash \(F_f = \\\\mu_s F_\\\\perp\), harakatda \(F_f = \\\\mu_k F_\\\\perp\). Sirt egilishi va jismning o’lchami hisobga olinmagan; \(α=90°\) da \(F_\\\\perp=0\).",
+    applies: "Naklonidora jismga ta’sir qiluvchi gvaytaris kuchi parallel/perpendicular komponentlariga ajratiladi. Agrash kuchi \(F_f = \\mu F_\\perp\).",
+    boundaries: "Sirt tekis, juda kichik tezlikda agrash \(F_f = \\mu_s F_\\perp\), harakatda \(F_f = \\mu_k F_\\perp\). Sirt egilishi va jismning o’lchami hisobga olinmagan; \(α=90°\) da \(F_\\perp=0\).",
     params: [
       p('m', 'm (kg)', 0.1, 100, 0.1, 2, 'kg', 'm'),
       p('alpha', 'α (°)', 0, 90, 1, 30, '°', 'alpha'),
@@ -477,7 +477,7 @@ const SCENE_THEORY = {
     ],
   },
   collision_3d: {
-    formula: '\\\\vec{p} = m\\\\vec{v},\\\\quad m_1\\\\vec{v}_1 + m_2\\\\vec{v}_2 = m_1\\\\vec{v}_1\' + m_2\\\\vec{v}_2\'',
+    formula: '\\vec{p} = m\\vec{v},\\quad m_1\\vec{v}_1 + m_2\\vec{v}_2 = m_1\\vec{v}_1\' + m_2\\vec{v}_2\'',
     variables: [
       v('p', "Impul", "kg·m/s", ''),
       v('m', 'Massa', 'kg', ''),
@@ -494,7 +494,7 @@ const SCENE_THEORY = {
     ],
   },
   gravity_well: {
-    formula: 'F = G\\\\frac{m_1 m_2}{r^2},\\\\quad a = \\\\frac{GM}{r^2}',
+    formula: 'F = G\\frac{m_1 m_2}{r^2},\\quad a = \\frac{GM}{r^2}',
     variables: [
       v('F', 'Tortishish kuchi', 'N', ''),
       v('G', "Gravitatsiyay qonuni", 'N·m²/kg²', ''),
@@ -512,7 +512,7 @@ const SCENE_THEORY = {
     ],
   },
   spring_hooke: {
-    formula: 'F = -k\\\\Delta x,\\\\quad T = 2\\\\pi\\\\sqrt{\\\\frac{m}{k}}',
+    formula: 'F = -k\\Delta x,\\quad T = 2\\pi\\sqrt{\\frac{m}{k}}',
     variables: [
       v('F', 'Prujina kuchi', 'N', ''),
       v('k', "Qattiqlik", 'N/m', ''),
@@ -543,7 +543,7 @@ const SCENE_THEORY = {
     ],
   },
   projectile_3d: {
-    formula: 'x = v_{0x}t,\\\\quad y = y_0 + v_{0y}t - \\\\frac{1}{2}gt^2',
+    formula: 'x = v_{0x}t,\\quad y = y_0 + v_{0y}t - \\frac{1}{2}gt^2',
     variables: [
       v('x', "Gorizontal pozitsiya", 'm', ''),
       v('y', "Vertikal pozitsiya", 'm', ''),
@@ -561,7 +561,7 @@ const SCENE_THEORY = {
     ],
   },
   energy_track: {
-    formula: 'E = \\\\frac{1}{2}mv^2 + mgh',
+    formula: 'E = \\frac{1}{2}mv^2 + mgh',
     variables: [
       v('E', "Mexanik energiya", 'J', ''),
       v('m', 'Massa', 'kg', ''),
@@ -585,7 +585,7 @@ const SCENE_THEORY = {
       v('M2', "Ikkinchi kuch yoki massа", 'kg N', ''),
       v('d2', "Ikkinchi og’zak masofasi", 'm', ''),
     ],
-    applies: "Muzokada muvozanat sharti: og’zak atrofida barcha momentlar summasi nol. Torq \(M = Fd\\\\sin\\\\alpha\).",
+    applies: "Muzokada muvozanat sharti: og’zak atrofida barcha momentlar summasi nol. Torq \(M = Fd\\sin\\alpha\).",
     boundaries: "Muzoka silliq, kuchlar vertikal, lever qattiq va yengil. Elastik deformatsiya, massaning o’z torqi va tashqi kuchlar hisobga olinmagan.",
     params: [
       p('M1', 'M₁ (kg)', 0.1, 1000, 0.1, 2, 'kg', 'M1'),
@@ -594,7 +594,7 @@ const SCENE_THEORY = {
     ],
   },
   hydraulic_press: {
-    formula: 'F_2 = F_1 \\\\frac{A_2}{A_1},\\\\quad p = \\\\frac{F}{A}',
+    formula: 'F_2 = F_1 \\frac{A_2}{A_1},\\quad p = \\frac{F}{A}',
     variables: [
       v('F1', 'Kirish kuchi', 'N', ''),
       v('F2', 'Chiqish kuchi', 'N', ''),
@@ -610,7 +610,7 @@ const SCENE_THEORY = {
     ],
   },
   communicating_vessels: {
-    formula: 'p = p_0 + \\\\rho g h',
+    formula: 'p = p_0 + \\rho g h',
     variables: [
       v('p', "Nuqta bosimi", 'Pa', ''),
       v('p0', "Bog’liq bosim", 'Pa', ''),
@@ -626,7 +626,7 @@ const SCENE_THEORY = {
     ],
   },
   buoyancy_tank: {
-    formula: 'F_b = \\\\rho V g',
+    formula: 'F_b = \\rho V g',
     variables: [
       v('Fb', "Arximed kuchi", 'N', ''),
       v('rho', "Suyulik zichligi", 'kg/m³', ''),
@@ -641,7 +641,7 @@ const SCENE_THEORY = {
     ],
   },
   bernoulli_pipe: {
-    formula: 'p + \\\\frac{1}{2}\\\\rho v^2 + \\\\rho g h = const',
+    formula: 'p + \\frac{1}{2}\\rho v^2 + \\rho g h = const',
     variables: [
       v('p', 'Bosim', 'Pa', ''),
       v('rho', "Zichlik", 'kg/m³', ''),
@@ -657,7 +657,7 @@ const SCENE_THEORY = {
     ],
   },
   spring_oscillator: {
-    formula: 'T = 2\\\\pi\\\\sqrt{\\\\frac{m}{k}},\\\\quad E = \\\\frac{1}{2}kA^2',
+    formula: 'T = 2\\pi\\sqrt{\\frac{m}{k}},\\quad E = \\frac{1}{2}kA^2',
     variables: [
       v('T', "Tebranish davri", 's', ''),
       v('m', 'Massa', 'kg', ''),
@@ -674,7 +674,7 @@ const SCENE_THEORY = {
     ],
   },
   pendulum_3d: {
-    formula: 'T = 2\\\\pi\\\\sqrt{\\\\frac{L}{g}}',
+    formula: 'T = 2\\pi\\sqrt{\\frac{L}{g}}',
     variables: [
       v('T', "Tebranish davri", 's', ''),
       v('L', "Mayatnik uzunligi", 'm', ''),
@@ -688,7 +688,7 @@ const SCENE_THEORY = {
     ],
   },
   wave_mesh_3d: {
-    formula: 'v = \\\\lambda f,\\\\quad T = \\\\frac{1}{f}',
+    formula: 'v = \\lambda f,\\quad T = \\frac{1}{f}',
     variables: [
       v('v', "To’lqin tezligi", 'm/s', ''),
       v('lambda', "Tomon uzunligi", 'm', ''),
@@ -696,7 +696,7 @@ const SCENE_THEORY = {
       v('T', "Davri", 's', ''),
     ],
     applies: "To’lqin tezligi tomon uzunligi va chastotaga proporsional; davri chastotaning teskari. Mexanik to’lqinlarda mezonn sharoiti.",
-    boundaries: "To’lqin to’lqinsiz (linear) interpolasiyasi, kichik amplituda; o’qish/interferensiya qo’shimcha hadlar. \(f>0\), \(\\\\lambda>0\).",
+    boundaries: "To’lqin to’lqinsiz (linear) interpolasiyasi, kichik amplituda; o’qish/interferensiya qo’shimcha hadlar. \(f>0\), \(\\lambda>0\).",
     params: [
       p('lambda', 'λ (m)', 0.01, 100, 0.01, 1, 'm', 'lambda'),
       p('f', 'f (Hz)', 0.1, 1000, 0.1, 2, 'Hz', 'f'),
@@ -719,7 +719,7 @@ const SCENE_THEORY = {
     ],
   },
   isoprocess_3d: {
-    formula: '\\\\frac{p_1}{T_1} = \\\\frac{p_2}{T_2}',
+    formula: '\\frac{p_1}{T_1} = \\frac{p_2}{T_2}',
     variables: [
       v('p1', "Boshlang’ichi bosim", 'Pa', ''),
       v('T1', "Boshlang’ichi harorat", 'K', ''),
@@ -734,7 +734,7 @@ const SCENE_THEORY = {
     ],
   },
   heat_engine_3d: {
-    formula: '\\\\eta = \\\\frac{W}{Q_1} = 1 - \\\\frac{Q_2}{Q_1}',
+    formula: '\\eta = \\frac{W}{Q_1} = 1 - \\frac{Q_2}{Q_1}',
     variables: [
       v('eta', "Ish samaradorligi", '', ''),
       v('W', "Ish", 'J', ''),
@@ -749,7 +749,7 @@ const SCENE_THEORY = {
     ],
   },
   coulomb_field_3d: {
-    formula: 'F = k\\\\frac{|q_1 q_2|}{r^2},\\\\quad E = k\\\\frac{|q|}{r^2}',
+    formula: 'F = k\\frac{|q_1 q_2|}{r^2},\\quad E = k\\frac{|q|}{r^2}',
     variables: [
       v('F', 'Kuch', 'N', ''),
       v('k', "Elektr konstitutiy", 'N·m²/C²', ''),
@@ -766,7 +766,7 @@ const SCENE_THEORY = {
     ],
   },
   capacitor_3d: {
-    formula: 'C = Q\\\\Delta V,\\\\quad U = \\\\frac{1}{2}C V^2',
+    formula: 'C = Q\\Delta V,\\quad U = \\frac{1}{2}C V^2',
     variables: [
       v('C', "Sig’im", 'F', ''),
       v('Q', 'Zaryad', 'C', ''),
@@ -781,7 +781,7 @@ const SCENE_THEORY = {
     ],
   },
   circuit_3d: {
-    formula: 'U = IR,\\\\quad P = I^2R',
+    formula: 'U = IR,\\quad P = I^2R',
     variables: [
       v('U', 'Kuchlanish', 'V', ''),
       v('I', 'Tok', 'A', ''),
@@ -796,7 +796,7 @@ const SCENE_THEORY = {
     ],
   },
   media_conduction: {
-    formula: 'I = nAve\\\\mu',
+    formula: 'I = nAve\\mu',
     variables: [
       v('I', 'Tok', 'A', ''),
       v('n', "Zaryad dyuzasi", 'm⁻³', ''),
@@ -813,7 +813,7 @@ const SCENE_THEORY = {
     ],
   },
   magnet_ampere_3d: {
-    formula: 'F = I L B \\\\sin\\\\alpha',
+    formula: 'F = I L B \\sin\\alpha',
     variables: [
       v('F', 'Kuch', 'N', ''),
       v('I', 'Tok', 'A', ''),
@@ -829,7 +829,7 @@ const SCENE_THEORY = {
     ],
   },
   lorentz_helix_3d: {
-    formula: 'F = qvB \\\\sin\\\\alpha',
+    formula: 'F = qvB \\sin\\alpha',
     variables: [
       v('F', 'Lorens kuchi', 'N', ''),
       v('q', 'Zaryad', 'C', ''),
@@ -837,7 +837,7 @@ const SCENE_THEORY = {
       v('B', "Maydon siqilishi", 'T', ''),
       v('alpha', "Burchak", '°', ''),
     ],
-    applies: "Zaryadli jismning magnit maydonda harakati va Lorents kuchi. Heliks traektoriya \(v_\\\\perp \\perp B\) bo’lganda.",
+    applies: "Zaryadli jismning magnit maydonda harakati va Lorents kuchi. Heliks traektoriya \(v_\\perp \\perp B\) bo’lganda.",
     boundaries: "Zaryad nuqtaviy, maydon bir xil; elektr maydon ta’siri hisobga olinmagan. Relativistik tezlikda aniqlik kamayadi.",
     params: [
       p('q', 'q (C)', -1e-6, 1e-6, 1e-9, 1e-6, 'C', 'q'),
@@ -845,7 +845,7 @@ const SCENE_THEORY = {
     ],
   },
   generator_transformer_3d: {
-    formula: '\\\\varepsilon = -N \\\\frac{d\\\\Phi}{dt},\\\\quad \\\\frac{V_2}{V_1} = \\\\frac{N_2}{N_1}',
+    formula: '\\varepsilon = -N \\frac{d\\Phi}{dt},\\quad \\frac{V_2}{V_1} = \\frac{N_2}{N_1}',
     variables: [
       v('epsilon', "Induksiya kuchlanishi", 'V', ''),
       v('N', "Turn soni", '', ''),
@@ -861,7 +861,7 @@ const SCENE_THEORY = {
     ],
   },
   em_wave_3d: {
-    formula: 'c = \\\\lambda f,\\\\quad E = h\\\\nu',
+    formula: 'c = \\lambda f,\\quad E = h\\nu',
     variables: [
       v('c', "Yorug’lik tezligi", 'm/s', ''),
       v('lambda', "Tomon uzunligi", 'm', ''),
@@ -870,14 +870,14 @@ const SCENE_THEORY = {
       v('h', "Plank kontenti", 'J·s', ''),
     ],
     applies: "Elektromagnit to’lqinlar tezligi, tomon va chastota munosabati; foton energiyasi. Bo’sh fazada \(c\) doimiy.",
-    boundaries: "To’lqin modeli, o’tkazma ichida \(c\) o’zgargan bo’lishi mumkin; klassik/ kategoriya effektlar. \(f>0\), \(\\\\lambda>0\).",
+    boundaries: "To’lqin modeli, o’tkazma ichida \(c\) o’zgargan bo’lishi mumkin; klassik/ kategoriya effektlar. \(f>0\), \(\\lambda>0\).",
     params: [
       p('lambda', 'λ (m)', 1e-12, 10, 1e-12, 5e-7, 'm', 'lambda'),
       p('f', 'f (Hz)', 1e12, 1e20, 1e12, 5e14, 'Hz', 'f'),
     ],
   },
   prism_refraction_3d: {
-    formula: 'n_1\\\\sin\\\\theta_1 = n_2\\\\sin\\\\theta_2',
+    formula: 'n_1\\sin\\theta_1 = n_2\\sin\\theta_2',
     variables: [
       v('n1', "Birinchi sindirish", '', ''),
       v('theta1', "Birinchi burchak", '°', ''),
@@ -892,7 +892,7 @@ const SCENE_THEORY = {
     ],
   },
   wave_optics_3d: {
-    formula: 'y = A\\\\sin(kx - \\\\omega t)',
+    formula: 'y = A\\sin(kx - \\omega t)',
     variables: [
       v('y', "To’lqin kesimi", 'm', ''),
       v('A', "Amplituda", 'm', ''),
@@ -902,14 +902,14 @@ const SCENE_THEORY = {
       v('t', "Vaqt", 's', ''),
     ],
     applies: "To’lqinning fazoviy ifodasi; interferensiya, difraksiya, qutblanish tahlili. Linear to’lqin modeli.",
-    boundaries: "Kichik amplituda, tekis muhit; nonlinear to’lqinlar/ dispersion qo’shimcha hadlar. \(k=2\\\\pi/\\\\lambda\), \(\\\\omega=2\\\\pi f\).",
+    boundaries: "Kichik amplituda, tekis muhit; nonlinear to’lqinlar/ dispersion qo’shimcha hadlar. \(k=2\\pi/\\lambda\), \(\\omega=2\\pi f\).",
     params: [
       p('A', 'A (m)', 0.001, 1, 0.001, 0.1, 'm', 'A'),
       p('k', 'k (rad/m)', 0.1, 1000, 0.1, 10, 'rad/m', 'k'),
     ],
   },
   lens_interference_3d: {
-    formula: '\\\\frac{1}{f} = \\\\frac{1}{d_o} + \\\\frac{1}{d_i}',
+    formula: '\\frac{1}{f} = \\frac{1}{d_o} + \\frac{1}{d_i}',
     variables: [
       v('f', 'Fokus masofasi', 'm', ''),
       v('do', "Jism uzoqligi", 'm', ''),
@@ -923,7 +923,7 @@ const SCENE_THEORY = {
     ],
   },
   nuclear_units_3d: {
-    formula: 'E = mc^2,\\\\quad 1 \\\\text{ eV} = 1.602\\\\times10^{-19} \\\\text{ J}',
+    formula: 'E = mc^2,\\quad 1 \\text{ eV} = 1.602\\times10^{-19} \\text{ J}',
     variables: [
       v('E', 'Energiya', 'J', ''),
       v('m', 'Massa', 'kg', ''),
@@ -937,7 +937,7 @@ const SCENE_THEORY = {
     ],
   },
   bohr_photoelectric_3d: {
-    formula: 'E = h\\\\nu,\\\\quad K_{max} = h\\\\nu - \\\\phi',
+    formula: 'E = h\\nu,\\quad K_{max} = h\\nu - \\phi',
     variables: [
       v('E', 'Foton energiyasi', 'J', ''),
       v('h', "Plank kontenti", 'J·s', ''),
@@ -946,13 +946,13 @@ const SCENE_THEORY = {
       v('phi', "Ish funksiyasi", 'J', ''),
     ],
     applies: "Fotonlar va fotoeffekt: zaryadni uchib ketish uchun kerakli minimal energiya. Xossalar chastotaga bog’liq, intensivlikka emas.",
-    boundaries: "Nuqtaviy foton modeli, klassik elektron makani hisobga olinmagan; \(h\\\\nu \\ge \\\\phi\) sharti. Metalsning ish funksiyasi bir xil.",
+    boundaries: "Nuqtaviy foton modeli, klassik elektron makani hisobga olinmagan; \(h\\nu \\ge \\phi\) sharti. Metalsning ish funksiyasi bir xil.",
     params: [
       p('nu', 'ν (Hz)', 1e12, 1e20, 1e12, 5e14, 'Hz', 'nu'),
     ],
   },
   units: {
-    formula: 'N = kg\\\\cdot m/s^2',
+    formula: 'N = kg\\cdot m/s^2',
     variables: [
       v('N', "Kuch birliki", 'N', ''),
       v('kg', 'Massa', 'kg', ''),
@@ -987,7 +987,7 @@ export function getLessonTheory(topic) {
     return normalizeTheory(
       { id: 0, title: 'Fizika mavzusi' },
       {
-        formula: '\\\\vec{F} = m\\\\vec{a}',
+        formula: '\\vec{F} = m\\vec{a}',
         variables: [v('F', 'Kuch', 'N', ''), v('m', 'Massa', 'kg', ''), v('a', 'Tezlanish', 'm/s²', '')],
         applies: 'Kuch, massa va tezlanish o\'rtasidagi bog\'liqlik.',
         boundaries: 'Nyuton mexanikasi sohasi, massanın o\'zgarmasligi.',

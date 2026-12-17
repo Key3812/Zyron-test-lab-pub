@@ -2,6 +2,7 @@ import React from 'react';
 import {
   FlaskConical,
   Gauge,
+  KeyRound,
   Orbit,
   Presentation,
   Trophy,
@@ -22,6 +23,9 @@ export function TopNavBar({
   scorePopup,
   onOpenLeaderboard,
   onOpenAuth,
+  developerUnlock = false,
+  onToggleDeveloperUnlock,
+  labAccess,
 }) {
   const standaloneTools = [
     { id: 'open_lab', label: 'Ochiq Lab', icon: FlaskConical },
@@ -108,6 +112,31 @@ export function TopNavBar({
               </span>
             )}
           </div>
+
+          {/* Developer / tester unlock-all switch */}
+          <button
+            type="button"
+            onClick={onToggleDeveloperUnlock}
+            aria-pressed={developerUnlock}
+            aria-label={
+              developerUnlock
+                ? 'Developer rejimi: barcha mavzu va assetlar ochilgan. Bosishda yopadi.'
+                : 'Developer: Unlock All — barcha mavzu va assetlarni bitta bosishda ochadi'
+            }
+            title={
+              developerUnlock
+                ? 'Developer rejimi: barcha mavzu va assetlar ochilgan. Bosishda yopadi.'
+                : 'Developer: Unlock All — barcha mavzu va assetlarni bitta bosishda ochadi'
+            }
+            className={`interactive-press inline-flex items-center gap-1 px-2 h-9 rounded-xl border text-[11px] font-semibold transition-colors ${
+              developerUnlock
+                ? 'border-fuchsia-400/60 bg-fuchsia-500/20 text-fuchsia-100'
+                : 'glass-pill text-slate-400 hover:text-crisp hover:border-white/25'
+            }`}
+          >
+            <KeyRound className="w-3.5 h-3.5" aria-hidden="true" />
+            <span className="hidden xl:inline">{developerUnlock ? 'Dev: On' : 'Dev: Unlock All'}</span>
+          </button>
 
           {/* User Profile */}
           <button

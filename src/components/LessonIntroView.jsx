@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Info, Pause, Play, RotateCcw } from 'lucide-react';
 import { ThreeStage } from './three/ThreeStage.jsx';
-import { MathText, PureTex } from './MathText.jsx';
+import { MathText, PureTex, SymbolTex } from './MathText.jsx';
 import { generateDeterministicProblem } from '../data/innovaTemplates.js';
 import { getIntroParams, getLessonTheory } from '../data/lessonTheoryData.js';
 
@@ -100,7 +100,7 @@ export function LessonIntroView({ topicMeta, ecoMode = false, onBack, onStartPra
       </div>
 
       {/* 3D overlay controls */}
-      <div className="absolute top-20 left-3 z-20 hidden md:flex flex-col gap-2 pointer-events-none">
+      <div className="absolute top-36 left-3 z-20 hidden md:flex flex-col gap-2 pointer-events-none">
         {introParams.map((param) => (
           <div key={param.key} className="glass-panel rounded-xl px-3.5 py-2 text-xs font-mono text-crisp">
             <span className="text-slate-400 mr-2">{param.label}:</span>
@@ -142,19 +142,19 @@ export function LessonIntroView({ topicMeta, ecoMode = false, onBack, onStartPra
           <Info className="inline w-3.5 h-3.5 mr-1.5 -mt-0.5 text-amber-300" />
           Bu bosqich faqat tushunish uchun. Testda 10 savol beriladi.
         </div>
-        <div className="hidden sm:flex items-center gap-2 glass-pill rounded-xl px-3.5 py-2 text-[11px] font-mono text-slate-400">
+        <div className="sm:hidden items-center gap-2 glass-pill rounded-xl px-3.5 py-2 text-[11px] font-mono text-slate-400">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
           3D tayyor
         </div>
       </div>
 
       {/* Formula / theory column */}
-      <aside className="absolute bottom-16 right-3 left-3 sm:left-auto sm:right-5 sm:top-24 sm:bottom-5 sm:w-[430px] z-20 max-h-[calc(100vh-8rem)] overflow-y-auto">
-        <div className="glass-panel rounded-2xl p-4 sm:p-5 space-y-4 animate-card-enter">
+      <aside className="absolute bottom-16 right-3 left-3 sm:left-auto sm:right-5 sm:top-24 sm:bottom-5 sm:w-[430px] z-20 flex max-h-[calc(100vh-8rem)] flex-col overflow-hidden rounded-2xl glass-panel">
+        <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4 animate-card-enter">
           <div className="flex items-start justify-between gap-3">
             <div>
               <div className="text-[11px] font-bold uppercase tracking-wider text-amber-300/90">
-                Asosiy formulа
+                Asosiy formula
               </div>
               <div className="mt-2 rounded-xl bg-black/55 border border-white/10 p-3 overflow-x-auto">
                 <PureTex tex={theory.formula} displayMode className="text-base sm:text-lg text-crisp" />
@@ -177,7 +177,7 @@ export function LessonIntroView({ topicMeta, ecoMode = false, onBack, onStartPra
                   className="rounded-xl border border-white/10 bg-white/[0.025] px-3 py-2 flex items-start gap-3"
                 >
                   <div className="min-w-[72px] shrink-0 rounded-lg bg-black/45 px-2 py-1 text-center">
-                    <MathText text={item.symbol} className="text-xs font-bold text-amber-200" />
+                    <SymbolTex symbol={item.symbol} className="text-xs font-bold text-amber-200" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="text-xs font-medium text-crisp">{item.name}</div>
@@ -256,11 +256,13 @@ export function LessonIntroView({ topicMeta, ecoMode = false, onBack, onStartPra
             </div>
           )}
 
-          <div className="flex flex-col sm:flex-row gap-2 pt-1">
+          </div>
+        <div className="flex-none border-t border-white/10 bg-black/40 p-3 sm:p-4">
+          <div className="flex flex-col sm:flex-row gap-2">
             <button
               type="button"
               onClick={onBack}
-              className="interactive-press glass-pill px-4 py-3 rounded-xl text-xs sm:text-sm font-semibold text-slate-200 hover:border-white/30 inline-flex items-center justify-center gap-1.5"
+              className="interactive-press glass-pill px-4 py-3 rounded-xl text-xs sm:text-sm font-semibold text-slate-200 hover:border-white/30 inline-flex items-center justify-center gap-1.5 sm:flex-none"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Orqaga</span>
