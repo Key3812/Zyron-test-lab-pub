@@ -285,6 +285,7 @@ export class ConstructorSceneEngine {
     this.hoveredId = null;
     this.transformControls = null;
     this.isDragging = false;
+    this.pointerDownOnTransform = false;
     this.wasPlayingBeforeDrag = false;
     this.raycaster = new THREE.Raycaster();
     this.pointer = new THREE.Vector2();
@@ -334,14 +335,24 @@ export class ConstructorSceneEngine {
     this.transformControls = new TransformControls(this.camera, canvas);
     this.transformControls.setMode('translate');
     this.transformControls.setSpace('world');
-    this.transformControls.size = 0.7;
+    // three r187: the gizmo is getHelper(); TransformControls itself is an
+    // EventDispatcher, not an Object3D, so adding it directly does nothing.
+    this.transformControls.size = 1;
     this.transformControls.showX = true;
     this.transformControls.showY = true;
     this.transformControls.showZ = true;
     this.transformControls.showRotation = false;
     this.transformControls.showScale = false;
-    this.scene.add(this.transformControls);
+    this.scene.add(this.transformControls.getHelper());
+    this.transformControls.getHelper().visible = false;
+    // r187 dispatches mouseDown/mouseUp, not dragging-changed. Handle both so
+    // the camera is locked for whichever build is installed.
+    this.transformControls.addEventListener('mouseDown', () => this.beginTransformDrag());
+    this.transformControls.addEventListener('mouseUp', () => this.endTransformDrag());
     this.transformControls.addEventListener('dragging-changed', (event) => this.handleTransformDragChanged(event));
+    // three r187 dispatches 'objectChange' (no d); some versions/docs use
+    // 'objectChanged'. Listen to both so the body follows the gizmo live.
+    this.transformControls.addEventListener('objectChange', () => this.syncTransformedBody());
     this.transformControls.addEventListener('objectChanged', () => this.syncTransformedBody());
 
 
@@ -364,20 +375,36 @@ export class ConstructorSceneEngine {
 
     this.onPointerDown = (e) => {
       this.downPoint = { x: e.clientX, y: e.clientY };
+      // TransformControls sets this.dragging in its own pointerdown handler;
+      // remember that this press started on the gizmo so pointerup doesn't
+      // re-select whatever mesh happens to be underneath it.
+      this.pointerDownOnTransform = Boolean(this.transformControls?.dragging);
+      if (this.transformControls?.dragging) this.controls.enabled = false;
     };
     this.onPointerUp = (e) => {
       if (!this.downPoint) return;
       const moved = Math.hypot(e.clientX - this.downPoint.x, e.clientY - this.downPoint.y);
       this.downPoint = null;
+      if (this.pointerDownOnTransform) {
+        this.pointerDownOnTransform = false;
+        return;
+      }
+      if (this.isDragging || this.transformControls?.dragging) return;
       if (moved < 6) this.pick(e);
     };
     this.onPointerMove = (e) => {
-      if (this.isDragging) return;
+      if (this.isDragging || this.transformControls?.dragging) return;
       this.hoveredId = this.pickBody(e);
+    };
+    this.onPointerCancel = () => {
+      this.downPoint = null;
+      this.pointerDownOnTransform = false;
+      this.endTransformDrag();
     };
     canvas.addEventListener('pointerdown', this.onPointerDown);
     canvas.addEventListener('pointerup', this.onPointerUp);
     canvas.addEventListener('pointermove', this.onPointerMove);
+    canvas.addEventListener('pointercancel', this.onPointerCancel);
     canvas.addEventListener('pointerleave', () => {
       this.hoveredId = null;
     });
@@ -415,17 +442,25 @@ export class ConstructorSceneEngine {
       this.scene.remove(this.selectionHelper);
       this.selectionHelper = null;
     }
-    if (this.transformControls && !body) this.transformControls.detach();
+    if (this.transformControls && !body) {
+      this.transformControls.detach();
+      if (!this.isDragging) this.controls.enabled = true;
+    }
   }
 
   attachTransform(body) {
     if (!this.transformControls) return;
     const entry = this.bodyMeshes.get(body.id);
     if (!entry) return;
-    if (this.transformControls.object === entry.group) return;
-    this.transformControls.detach();
-    this.transformControls.attach(entry.group);
+    if (this.transformControls.object !== entry.group) {
+      this.transformControls.detach();
+      this.transformControls.attach(entry.group);
+    }
     this.transformControls.setMode('translate');
+    this.transformControls.setSpace('world');
+    // attach() also does this, but be explicit: the gizmo must render with the
+    // selected body even if it was detached or the helper visibility was reset.
+    this.transformControls.getHelper().visible = true;
   }
 
   syncTransformedBody() {
@@ -437,24 +472,34 @@ export class ConstructorSceneEngine {
     body.velocity.set(0, 0, 0);
   }
 
-  handleTransformDragChanged(event) {
-    const dragging = event.value === true;
-    if (dragging) {
-      this.isDragging = true;
-      this.wasPlayingBeforeDrag = Boolean(this.world?.playing);
-      if (this.world) this.world.playing = false;
-      const body = this.world?.bodies.find((b) => b.id === this.selectedId);
-      if (body) body.velocity.set(0, 0, 0);
-      this.onPause();
-    } else {
-      this.isDragging = false;
-      this.syncTransformedBody();
-      if (this.wasPlayingBeforeDrag && this.world) {
-        this.world.playing = true;
-        this.onResume();
-      }
-      this.wasPlayingBeforeDrag = false;
+  beginTransformDrag() {
+    if (this.isDragging) return;
+    this.isDragging = true;
+    this.wasPlayingBeforeDrag = Boolean(this.world?.playing);
+    if (this.world) this.world.playing = false;
+    const body = this.world?.bodies.find((b) => b.id === this.selectedId);
+    if (body) body.velocity.set(0, 0, 0);
+    // Lock the exact OrbitControls instance used by the render loop so a gizmo
+    // drag cannot be stolen by orbit rotation.
+    this.controls.enabled = false;
+    this.onPause();
+  }
+
+  endTransformDrag() {
+    if (!this.isDragging) return;
+    this.isDragging = false;
+    this.controls.enabled = true;
+    this.syncTransformedBody();
+    if (this.wasPlayingBeforeDrag && this.world) {
+      this.world.playing = true;
+      this.onResume();
     }
+    this.wasPlayingBeforeDrag = false;
+  }
+
+  handleTransformDragChanged(event) {
+    if (event.value) this.beginTransformDrag();
+    else this.endTransformDrag();
   }
 
   bodyBounds(body) {
@@ -601,6 +646,8 @@ export class ConstructorSceneEngine {
       }
     }
 
+    group.userData.bodyId = body.id;
+    group.name = `body-${body.id}`;
     group.traverse((obj) => {
       if (obj.isMesh || obj.isLine) obj.userData.bodyId = body.id;
     });
@@ -644,6 +691,8 @@ export class ConstructorSceneEngine {
     this.raycaster.setFromCamera(this.pointer, this.camera);
     const hits = this.raycaster.intersectObjects(this.pickables || [], true);
     if (!hits.length) return null;
+    // Walk up from any child mesh (wheel, bevel face, rope segment, etc.) to
+    // the body group that carries bodyId, so selection targets the whole body.
     let obj = hits[0].object;
     while (obj && !obj.userData?.bodyId) obj = obj.parent;
     return obj?.userData?.bodyId || null;
@@ -754,8 +803,13 @@ export class ConstructorSceneEngine {
     this.canvas.removeEventListener('pointerdown', this.onPointerDown);
     this.canvas.removeEventListener('pointerup', this.onPointerUp);
     this.canvas.removeEventListener('pointermove', this.onPointerMove);
+    this.canvas.removeEventListener('pointercancel', this.onPointerCancel);
+    this.controls.enabled = true;
     this.controls.dispose();
-    this.transformControls?.dispose();
+    if (this.transformControls) {
+      this.scene.remove(this.transformControls.getHelper());
+      this.transformControls.dispose();
+    }
     if (this.selectionHelper) this.scene.remove(this.selectionHelper);
     disposeObject3D(this.scene);
     this.renderer.dispose();
