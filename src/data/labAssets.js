@@ -187,7 +187,7 @@ export function getLockedPopover(asset, completedTopics = [], isTeacher = false)
     topicId: next,
     topicTitle: topicTitle(next),
     page: findTopicMeta(Number(next))?.page || null,
-    requirementText: `${a.requiredTopicIds.join(', ')} — ${a.requiredCount} tadan ${state.completed} tasi tugailgan`,
+    requirementText: `${a.requiredTopicIds.join(', ')} — ${a.requiredCount} tadan ${state.completed} tasi tugatilgan`,
   };
 }
 

@@ -39,6 +39,7 @@ import {
   SKETCH_ASSET_BY_TYPE,
   getAssetById,
   getDefaultSpawnPosition,
+  getUnlockedAssets,
 } from '../data/constructorAssets.js';
 import { findTopicMeta } from '../data/innovaCatalog.js';
 import {
