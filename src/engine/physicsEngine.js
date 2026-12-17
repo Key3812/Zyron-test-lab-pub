@@ -11,9 +11,147 @@
 
 const FIXED_DT = 1 / 120; // 120 Hz qat'iy integratsiya qadami
 
+const BODY_KINDS = new Set(['cart', 'box', 'sphere', 'ramp', 'spring', 'pendulum']);
+
+/** Algoritmik jism uchun holat: uch o'lchovli, xom ko'rinishda vectorlar obyekt. */
+export function createBodyState(p = {}) {
+  const kind = p.kind || 'box';
+  const size = p.size || [1, 1, 1];
+  const mass = Math.max(0.05, Number(p.mass) || 1);
+  const isSphere = kind === 'sphere';
+  const radius = isSphere ? Number(p.radius ?? size[0] / 2) : null;
+  const anchor = p.anchor ? { ...p.anchor } : null;
+
+  return {
+    mode: 'body',
+    kind,
+    t: 0,
+    accumulator: 0,
+    mass,
+    size: [...size],
+    radius,
+    position: { x: Number(p.x ?? 0), y: Number(p.y ?? 1), z: Number(p.z ?? 0) },
+    velocity: { x: Number(p.vx ?? 0), y: Number(p.vy ?? 0), z: Number(p.vz ?? 0) },
+    force: { x: 0, y: 0, z: 0 },
+    angularVelocity: { x: 0, y: 0, z: 0 },
+    static: Boolean(p.static),
+    muStatic: Number(p.muStatic ?? (isSphere ? 0.05 : kind === 'cart' ? 0.15 : 0.55)),
+    muKinetic: Number(p.muKinetic ?? (isSphere ? 0.03 : kind === 'cart' ? 0.08 : 0.35)),
+    muRolling: Number(p.muRolling ?? (isSphere ? 0.01 : kind === 'cart' ? 0.02 : 0.02)),
+    restitution: Number(p.restitution ?? 0.72),
+    restLength: p.restLength != null ? Number(p.restLength) : null,
+    anchor,
+    springK: Number(p.springK ?? 180),
+    springD: Number(p.springD ?? 6),
+    thrust: Number(p.thrust ?? 0),
+    gravity: Number(p.gravity ?? 9.81),
+    groundContact: false,
+  };
+}
+
+export function stepBodyState(state, h) {
+  if (!state || state.static) return;
+  const f = state.force;
+  f.x = 0;
+  f.y = 0;
+  f.z = 0;
+
+  // Gravitatsiya
+  f.y -= state.mass * state.gravity;
+
+  // Dvigatel kuchi (lokal -Z)
+  if (state.thrust > 0) {
+    f.z -= state.thrust;
+  }
+
+  // Prujina / mayatnik: Hooke va cheklov
+  if (state.restLength != null && state.anchor) {
+    const dx = state.position.x - state.anchor.x;
+    const dy = state.position.y - state.anchor.y;
+    const dz = state.position.z - state.anchor.z;
+    const dist = Math.hypot(dx, dy, dz);
+    if (dist > 1e-6) {
+      const ux = dx / dist;
+      const uy = dy / dist;
+      const uz = dz / dist;
+      const displacement = dist - state.restLength;
+      const springForce = -state.springK * displacement - state.springD * (
+        state.velocity.x * ux + state.velocity.y * uy + state.velocity.z * uz
+      );
+      f.x += springForce * ux;
+      f.y += springForce * uy;
+      f.z += springForce * uz;
+    }
+  }
+
+  state.velocity.x += (f.x / state.mass) * h;
+  state.velocity.y += (f.y / state.mass) * h;
+  state.velocity.z += (f.z / state.mass) * h;
+  state.position.x += state.velocity.x * h;
+  state.position.y += state.velocity.y * h;
+  state.position.z += state.velocity.z * h;
+
+  // Yer va nakididagi siljish/yutish.
+  const r = state.radius ?? 0.5;
+  if (state.position.y - r <= 0) {
+    state.position.y = r;
+    if (state.velocity.y < 0) state.velocity.y = -state.velocity.y * state.restitution;
+    state.groundContact = true;
+    const speedH = Math.hypot(state.velocity.x, state.velocity.z);
+    if (speedH > 1e-6) {
+      const mu = state.kind === 'sphere' || state.kind === 'cart'
+        ? state.muRolling
+        : state.muKinetic;
+      const decel = mu * state.gravity;
+      const drop = Math.min(speedH, decel * h);
+      const scale = Math.max(0, (speedH - drop) / speedH);
+      state.velocity.x *= scale;
+      state.velocity.z *= scale;
+    }
+  } else {
+    state.groundContact = false;
+  }
+
+  // Shar: yonida aylanma.
+  if (state.kind === 'sphere' && state.groundContact && state.radius) {
+    const omegaX = -state.velocity.z / state.radius;
+    const omegaZ = state.velocity.x / state.radius;
+    state.angularVelocity.x = omegaX;
+    state.angularVelocity.z = omegaZ;
+  }
+
+  // Mayatnik/zanjir: uzunlik cheklovi.
+  if ((state.kind === 'pendulum' || state.kind === 'spring') && state.restLength != null && state.anchor) {
+    const dx = state.position.x - state.anchor.x;
+    const dy = state.position.y - state.anchor.y;
+    const dz = state.position.z - state.anchor.z;
+    const dist = Math.hypot(dx, dy, dz);
+    if (dist > state.restLength) {
+      const ux = dx / dist;
+      const uy = dy / dist;
+      const uz = dz / dist;
+      state.position.x -= ux * (dist - state.restLength);
+      state.position.y -= uy * (dist - state.restLength);
+      state.position.z -= uz * (dist - state.restLength);
+      const radial = state.velocity.x * ux + state.velocity.y * uy + state.velocity.z * uz;
+      if (radial > 0) {
+        state.velocity.x -= ux * radial * 1.5;
+        state.velocity.y -= uy * radial * 1.5;
+        state.velocity.z -= uz * radial * 1.5;
+      }
+    }
+  }
+
+  state.t += h;
+}
+
 export function createPhysicsState(problem) {
   const p = problem?.simParams || {};
   const mode = p.mode || problem?.simType || 'orbital';
+
+  if (BODY_KINDS.has(p.kind || problem?.simType)) {
+    return createBodyState({ ...p, kind: p.kind || problem.simType });
+  }
 
   if (mode === 'orbital') {
     const R = p.R_km || 6400;
@@ -198,6 +336,11 @@ export function stepPhysicsState(state, frameDt, speedMultiplier = 1) {
 
   while (state.accumulator >= FIXED_DT) {
     state.accumulator -= FIXED_DT;
+
+    if (state.kind) {
+      stepBodyState(state, FIXED_DT);
+      continue;
+    }
 
     if (state.mode === 'orbital') {
       if (state.status !== 'orbiting') continue;
@@ -409,6 +552,19 @@ export function getEngineTelemetry(state) {
       E_kin: `${state.E_kin.toFixed(1)} J`,
       E_pot: '0.0 J',
       conservation: state.a === 0 ? 'v = const ✓' : `a = ${state.a.toFixed(2)} m/s²`,
+    };
+  }
+
+  if (state.kind) {
+    return {
+      t: `${state.t.toFixed(2)} s`,
+      x: `${state.position.x.toFixed(2)} m`,
+      y: `${state.position.y.toFixed(2)} m`,
+      z: `${state.position.z.toFixed(2)} m`,
+      v: `${Math.hypot(state.velocity.x, state.velocity.y, state.velocity.z).toFixed(2)} m/s`,
+      E_kin: `${0.5 * state.mass * (state.velocity.x ** 2 + state.velocity.y ** 2 + state.velocity.z ** 2).toFixed(1)} J`,
+      E_pot: `${(state.mass * state.gravity * Math.max(0, state.position.y)).toFixed(1)} J`,
+      conservation: state.groundContact ? 'yerda ✓' : 'etapa ✓',
     };
   }
 

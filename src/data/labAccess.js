@@ -9,13 +9,22 @@
  */
 
 import { INNOVA_TOC } from './innovaCatalog.js';
-import { CONSTRUCTOR_ASSETS } from './constructorAssets.js';
+import {
+  LAB_ASSETS,
+  getAssetMeta,
+  getAssetUnlockState,
+  getLockedPopover,
+  getAvailableLabAssets,
+  getUnlockedLabAssets,
+} from './labAssets.js';
+
+export { getAssetMeta, getAssetUnlockState, getLockedPopover, getAvailableLabAssets, getUnlockedLabAssets };
 
 export const ALL_TOPIC_IDS = INNOVA_TOC.flatMap((chapter) => chapter.topics.map((topic) => topic.id));
 
 export const TOTAL_TOPICS = ALL_TOPIC_IDS.length;
 
-export const TOTAL_ASSETS = CONSTRUCTOR_ASSETS.length;
+export const TOTAL_ASSETS = LAB_ASSETS.length;
 
 export const DEV_UNLOCK_STORAGE_KEY = 'innova_lab_dev_unlock_v1';
 
@@ -64,7 +73,7 @@ export function getLabAccessSummary({
     totalTopics: TOTAL_TOPICS,
     unlockedAssets: full
       ? TOTAL_ASSETS
-      : CONSTRUCTOR_ASSETS.filter((asset) => asset.topics.every((id) => completedSet.has(Number(id)))).length,
+      : LAB_ASSETS.filter((asset) => getAssetUnlockState(asset, completedTopics, isTeacher).unlocked).length,
     totalAssets: TOTAL_ASSETS,
   };
 }

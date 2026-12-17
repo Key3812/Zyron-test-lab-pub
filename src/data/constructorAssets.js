@@ -13,6 +13,19 @@ import { findTopicMeta } from './innovaCatalog.js';
 
 export const CONSTRUCTOR_ASSETS = [
   {
+    id: 'cart',
+    name: 'Aravacha / g\'uvoy',
+    nameUz: 'Aravacha (g\'uvoyli yuk mashinasi)',
+    type: 'cart',
+    category: 'jism',
+    mass: 2,
+    size: [1.6, 0.55, 1.1],
+    color: 0xfb923c,
+    muRolling: 0.02,
+    description: 'To\'rt aylanadigan g\'uvoyli aravacha. Past yutish qarshiligi bilan siljadi.',
+    topics: [14, 15, 16, 17, 20, 21, 23, 24, 25, 27, 28, 29, 30, 31, 34, 35, 39, 40, 41, 69, 70],
+  },
+  {
     id: 'box',
     name: 'Kub / brus',
     nameUz: 'Kub yoki induksiyali brus',

@@ -1,6 +1,8 @@
 import React, { useEffect, useImperativeHandle, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import {
   createSpringGeometry,
   createStudioFloor,
@@ -41,6 +43,73 @@ function createRampGeometry(length, height, width) {
   return geo;
 }
 
+function createCartMesh(size) {
+  const group = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({
+    color: 0xfb923c,
+    metalness: 0.65,
+    roughness: 0.35,
+  });
+  const darkMat = new THREE.MeshStandardMaterial({
+    color: 0x7c2d12,
+    metalness: 0.5,
+    roughness: 0.55,
+  });
+
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(size.x * 0.92, size.y * 0.55, size.z * 0.92), bodyMat);
+  chassis.position.y = size.y * 0.12;
+  group.add(chassis);
+
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(size.x * 0.8, size.y * 0.14, size.z * 0.8), darkMat);
+  deck.position.y = size.y * 0.55;
+  group.add(deck);
+
+  const hook = new THREE.Mesh(new THREE.BoxGeometry(size.x * 0.28, size.y * 0.22, size.z * 0.28), bodyMat);
+  hook.position.set(0, size.y * 0.86, 0);
+  group.add(hook);
+
+  const wheelR = Math.min(size.x, size.z) * 0.17;
+  const wheelW = Math.max(0.08, size.z * 0.09);
+  const wheelGeo = new THREE.CylinderGeometry(wheelR, wheelR, wheelW, 20);
+  wheelGeo.rotateX(Math.PI / 2);
+  const wheelMat = new THREE.MeshStandardMaterial({
+    color: 0x1f2937,
+    metalness: 0.8,
+    roughness: 0.35,
+  });
+  const wheels = [];
+  for (const [sx, sz] of [
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1],
+  ]) {
+    const wheel = new THREE.Mesh(wheelGeo, wheelMat);
+    wheel.position.set(sx * size.x * 0.38, wheelR, sz * size.z * 0.5);
+    group.add(wheel);
+    wheels.push({ mesh: wheel, radius: wheelR });
+  }
+
+  return { group, material: bodyMat, mesh: chassis, wheels };
+}
+
+function createRampMarkings(length, height, width) {
+  const points = [];
+  const step = 0.28;
+  for (let x = -length / 2 + step; x < length / 2; x += step) {
+    const y = (height / length) * (x + length / 2) + 0.012;
+    points.push(
+      new THREE.Vector3(x, y, -width / 2),
+      new THREE.Vector3(x, y, width / 2)
+    );
+  }
+  const geo = new THREE.BufferGeometry().setFromPoints(points);
+  return new THREE.LineSegments(
+    geo,
+    new THREE.LineBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.28 })
+  );
+}
+
 function createSpringMesh(size) {
   const group = new THREE.Group();
   const material = new THREE.MeshStandardMaterial({
@@ -76,7 +145,10 @@ function createRopeMesh(body) {
     metalness: 0.45,
     roughness: 0.45,
   });
-  const geo = new THREE.BoxGeometry(body.size.x, body.size.y, body.size.z);
+  const isPendulum = body.type === 'pendulum';
+  const geo = isPendulum
+    ? new THREE.SphereGeometry(Math.max(body.size.x, 0.3) * 0.85, 24, 18)
+    : new THREE.BoxGeometry(body.size.x, body.size.y, body.size.z);
   const mesh = new THREE.Mesh(geo, material);
   group.add(mesh);
 
@@ -197,17 +269,23 @@ function makeMaterial(color, selected) {
 }
 
 export class ConstructorSceneEngine {
-  constructor(canvas, { world, onSelect, onSpawn, ecoMode = false, onTelemetry } = {}) {
+  constructor(canvas, { world, onSelect, onSpawn, ecoMode = false, onTelemetry, onPause, onResume } = {}) {
     this.canvas = canvas;
     this.onSelect = onSelect || (() => {});
     this.onSpawn = onSpawn || (() => {});
     this.onTelemetry = onTelemetry || (() => {});
+    this.onPause = onPause || (() => {});
+    this.onResume = onResume || (() => {});
     this.world = world;
     this.ecoMode = ecoMode;
     this.speed = 1;
     this.bodyMeshes = new Map();
     this.ropeLines = new Map();
     this.selectedId = null;
+    this.hoveredId = null;
+    this.transformControls = null;
+    this.isDragging = false;
+    this.wasPlayingBeforeDrag = false;
     this.raycaster = new THREE.Raycaster();
     this.pointer = new THREE.Vector2();
     this.downPoint = null;
@@ -253,6 +331,19 @@ export class ConstructorSceneEngine {
     this.controls.target.set(0, 0.9, 0);
     this.controls.update();
 
+    this.transformControls = new TransformControls(this.camera, canvas);
+    this.transformControls.setMode('translate');
+    this.transformControls.setSpace('world');
+    this.transformControls.size = 0.7;
+    this.transformControls.showX = true;
+    this.transformControls.showY = true;
+    this.transformControls.showZ = true;
+    this.transformControls.showRotation = false;
+    this.transformControls.showScale = false;
+    this.scene.add(this.transformControls);
+    this.transformControls.addEventListener('dragging-changed', (event) => this.handleTransformDragChanged(event));
+    this.transformControls.addEventListener('objectChanged', () => this.syncTransformedBody());
+
 
     const vel = createVector3D(new THREE.Vector3(1, 0, 0), 0.8, 0x38bdf8, 0.03);
     vel.group.visible = false;
@@ -280,8 +371,16 @@ export class ConstructorSceneEngine {
       this.downPoint = null;
       if (moved < 6) this.pick(e);
     };
+    this.onPointerMove = (e) => {
+      if (this.isDragging) return;
+      this.hoveredId = this.pickBody(e);
+    };
     canvas.addEventListener('pointerdown', this.onPointerDown);
     canvas.addEventListener('pointerup', this.onPointerUp);
+    canvas.addEventListener('pointermove', this.onPointerMove);
+    canvas.addEventListener('pointerleave', () => {
+      this.hoveredId = null;
+    });
 
     this.reconcileWorld();
     this.startLoop();
@@ -311,9 +410,50 @@ export class ConstructorSceneEngine {
       if (this.selectionHelper) this.scene.remove(this.selectionHelper);
       this.selectionHelper = helper;
       this.scene.add(helper);
+      this.attachTransform(body);
     } else if (this.selectionHelper) {
       this.scene.remove(this.selectionHelper);
       this.selectionHelper = null;
+    }
+    if (this.transformControls && !body) this.transformControls.detach();
+  }
+
+  attachTransform(body) {
+    if (!this.transformControls) return;
+    const entry = this.bodyMeshes.get(body.id);
+    if (!entry) return;
+    if (this.transformControls.object === entry.group) return;
+    this.transformControls.detach();
+    this.transformControls.attach(entry.group);
+    this.transformControls.setMode('translate');
+  }
+
+  syncTransformedBody() {
+    const body = this.world?.bodies.find((b) => b.id === this.selectedId);
+    const group = this.transformControls?.object;
+    if (!body || !group) return;
+    body.position.copy(group.position);
+    body.quaternion.copy(group.quaternion);
+    body.velocity.set(0, 0, 0);
+  }
+
+  handleTransformDragChanged(event) {
+    const dragging = event.value === true;
+    if (dragging) {
+      this.isDragging = true;
+      this.wasPlayingBeforeDrag = Boolean(this.world?.playing);
+      if (this.world) this.world.playing = false;
+      const body = this.world?.bodies.find((b) => b.id === this.selectedId);
+      if (body) body.velocity.set(0, 0, 0);
+      this.onPause();
+    } else {
+      this.isDragging = false;
+      this.syncTransformedBody();
+      if (this.wasPlayingBeforeDrag && this.world) {
+        this.world.playing = true;
+        this.onResume();
+      }
+      this.wasPlayingBeforeDrag = false;
     }
   }
 
@@ -360,6 +500,13 @@ export class ConstructorSceneEngine {
 
     // Pick list: faqat mavjud juda kichik gruplar.
     this.pickables = [...this.bodyMeshes.values()].map((entry) => entry.group);
+
+    if (this.selectedId && this.transformControls) {
+      const body = this.world.bodies.find((b) => b.id === this.selectedId);
+      const entry = this.bodyMeshes.get(this.selectedId);
+      if (body && entry && this.transformControls.object !== entry.group) this.attachTransform(body);
+      else if (!body) this.transformControls.detach();
+    }
   }
 
   createBodyEntry(body) {
@@ -370,6 +517,7 @@ export class ConstructorSceneEngine {
     let rope = null;
     let ropeGeo = null;
     let flame = null;
+    let wheels = null;
 
     switch (body.type) {
       case 'sphere': {
@@ -380,12 +528,21 @@ export class ConstructorSceneEngine {
         group.add(mesh);
         break;
       }
+      case 'cart': {
+        const cart = createCartMesh(body.size);
+        group = cart.group;
+        mesh = cart.mesh;
+        material = cart.material;
+        wheels = cart.wheels;
+        break;
+      }
       case 'ramp': {
         mesh = new THREE.Mesh(
           createRampGeometry(body.size.x, body.size.y, body.size.z),
           material
         );
         group.add(mesh);
+        group.add(createRampMarkings(body.size.x, body.size.y, body.size.z));
         break;
       }
       case 'spring': {
@@ -435,7 +592,11 @@ export class ConstructorSceneEngine {
         break;
       }
       default: {
-        mesh = new THREE.Mesh(new THREE.BoxGeometry(body.size.x, body.size.y, body.size.z), material);
+        const geo =
+          body.type === 'box'
+            ? new RoundedBoxGeometry(body.size.x, body.size.y, body.size.z, 4, 0.08)
+            : new THREE.BoxGeometry(body.size.x, body.size.y, body.size.z);
+        mesh = new THREE.Mesh(geo, material);
         group.add(mesh);
       }
     }
@@ -444,15 +605,23 @@ export class ConstructorSceneEngine {
       if (obj.isMesh || obj.isLine) obj.userData.bodyId = body.id;
     });
 
-    return { group, mesh, material, rope, ropeGeo, flame };
+    return { group, mesh, material, rope, ropeGeo, flame, wheels };
   }
 
   applyBodyTransform(entry, body) {
     entry.group.position.copy(body.position);
     entry.group.quaternion.copy(body.quaternion);
     if (entry.mesh) {
-      entry.mesh.material.emissive.setHex(body.id === this.selectedId ? 0x7c3aed : 0x000000);
-      entry.mesh.material.emissiveIntensity = body.id === this.selectedId ? 0.55 : 0;
+      const isSelected = body.id === this.selectedId;
+      const isHovered = body.id === this.hoveredId;
+      entry.mesh.material.emissive.setHex(isSelected ? 0x7c3aed : isHovered ? 0x1e3a8a : 0x000000);
+      entry.mesh.material.emissiveIntensity = isSelected ? 0.55 : isHovered ? 0.22 : 0;
+    }
+    if (entry.wheels) {
+      const dx = body.position.x - (body.initial?.position?.x ?? body.position.x);
+      for (const wheel of entry.wheels) {
+        wheel.mesh.rotation.z = -dx / wheel.radius;
+      }
     }
   }
 
@@ -468,19 +637,20 @@ export class ConstructorSceneEngine {
     entry.ropeGeo.computeBoundingSphere();
   }
 
-  pick(event) {
+  pickBody(event) {
     const rect = this.canvas.getBoundingClientRect();
     this.pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
     this.pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
     this.raycaster.setFromCamera(this.pointer, this.camera);
     const hits = this.raycaster.intersectObjects(this.pickables || [], true);
-    if (!hits.length) {
-      this.onSelect(null);
-      return;
-    }
+    if (!hits.length) return null;
     let obj = hits[0].object;
     while (obj && !obj.userData?.bodyId) obj = obj.parent;
-    this.onSelect(obj?.userData?.bodyId || null);
+    return obj?.userData?.bodyId || null;
+  }
+
+  pick(event) {
+    this.onSelect(this.pickBody(event));
   }
 
   spawnFromScreen(shape, clientX, clientY) {
@@ -583,7 +753,9 @@ export class ConstructorSceneEngine {
     this.resizeObserver.disconnect();
     this.canvas.removeEventListener('pointerdown', this.onPointerDown);
     this.canvas.removeEventListener('pointerup', this.onPointerUp);
+    this.canvas.removeEventListener('pointermove', this.onPointerMove);
     this.controls.dispose();
+    this.transformControls?.dispose();
     if (this.selectionHelper) this.scene.remove(this.selectionHelper);
     disposeObject3D(this.scene);
     this.renderer.dispose();
@@ -591,7 +763,7 @@ export class ConstructorSceneEngine {
 }
 
 export const ConstructorScene = React.forwardRef(function ConstructorScene(
-  { world, worldVersion = 0, selectedId, onSelect, onSpawn, ecoMode = false, onTelemetry },
+  { world, worldVersion = 0, selectedId, onSelect, onSpawn, ecoMode = false, onTelemetry, onPause, onResume },
   ref
 ) {
   const canvasRef = useRef(null);
@@ -606,6 +778,8 @@ export const ConstructorScene = React.forwardRef(function ConstructorScene(
       onSpawn,
       ecoMode,
       onTelemetry,
+      onPause,
+      onResume,
     });
     engineRef.current = engine;
     return () => {

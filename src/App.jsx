@@ -416,6 +416,7 @@ export default function App() {
               labAccess={labAccess}
               onNextLab={() => loadSession(topicId, difficulty, 'open_lab')}
               onLabSolved={(pts) => recordScore({ scoreDelta: pts, solvedDelta: 1, correctDelta: 1 })}
+              onGoToTopic={(id) => handleLaunchTopic(id, 'intro')}
             />
           </LabErrorBoundary>
         )}

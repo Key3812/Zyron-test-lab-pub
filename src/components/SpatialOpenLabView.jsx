@@ -16,8 +16,10 @@ import {
   Sparkles,
   Triangle,
   Wand2,
+  X,
   Zap,
 } from 'lucide-react';
+import AssetIcon from './AssetIcon.jsx';
 import { ConstructorScene } from './three/ConstructorScene.jsx';
 import { SketchBoardOverlay } from './SketchBoardOverlay.jsx';
 import { ObjectInspectorPanel } from './ObjectInspectorPanel.jsx';
@@ -36,37 +38,17 @@ import {
   CONSTRUCTOR_ASSETS,
   SKETCH_ASSET_BY_TYPE,
   getAssetById,
-  getAssetUnlockState,
-  getAvailableAssets,
   getDefaultSpawnPosition,
-  getUnlockedAssets,
 } from '../data/constructorAssets.js';
 import { findTopicMeta } from '../data/innovaCatalog.js';
-import { TOTAL_TOPICS } from '../data/labAccess.js';
+import {
+  getAvailableLabAssets,
+  getAssetMeta,
+  getLockedPopover,
+  TOTAL_TOPICS,
+} from '../data/labAccess.js';
 
 const DEFAULT_SETTINGS = { gravity: 9.81, airResistance: 0, friction: 0.25 };
-
-function OrbitIcon(props) {
-  return <Settings2 {...props} />;
-}
-
-const ASSET_ICONS = {
-  box: Box,
-  sphere: Circle,
-  ramp: Triangle,
-  spring: OrbitIcon,
-  rope: Link2,
-  engine: Zap,
-  fieldSource: Sparkles,
-  launcher: Rocket,
-  pendulum: OrbitIcon,
-  hydraulic: Settings2,
-};
-
-function assetIcon(id) {
-  const Icon = ASSET_ICONS[id] || Box;
-  return Icon;
-}
 
 function colorCss(color) {
   return `#${Number(color).toString(16).padStart(6, '0')}`;
@@ -107,6 +89,7 @@ export function SpatialOpenLabView({
   labAccess,
   onNextLab,
   onLabSolved,
+  onGoToTopic,
 }) {
   const sceneRef = useRef(null);
   const [world, setWorld] = useState(null);
@@ -133,9 +116,11 @@ export function SpatialOpenLabView({
   const topicId = lab?.topicId || 26;
   const topicMeta = useMemo(() => findTopicMeta(topicId), [topicId]);
   const availableAssets = useMemo(
-    () => getAvailableAssets(completedTopics, effectiveTeacher),
+    () => getAvailableLabAssets(completedTopics, effectiveTeacher),
     [completedTopics, effectiveTeacher]
   );
+  const [lockedAsset, setLockedAsset] = useState(null);
+  const lockedPopover = lockedAsset ? getLockedPopover(lockedAsset, completedTopics, effectiveTeacher) : null;
   const selectedAsset = assets.find((a) => a.id === selectedId) || null;
   const selectedBody = world?.bodies.find((b) => b.id === selectedId) || null;
 
@@ -172,6 +157,14 @@ export function SpatialOpenLabView({
     if (!world) return;
     world.playing = false;
     setPlayState('paused');
+  };
+
+  const handleInteractivePause = () => {
+    if (playState === 'running') setPlayState('paused');
+  };
+
+  const handleInteractiveResume = () => {
+    if (playState !== 'running') setPlayState('running');
   };
 
   const startSimulation = () => {
@@ -347,6 +340,8 @@ export function SpatialOpenLabView({
           onSpawn={handleSpawn}
           ecoMode={ecoMode}
           onTelemetry={setTelemetry}
+          onPause={handleInteractivePause}
+          onResume={handleInteractiveResume}
         />
       </div>
 
@@ -452,47 +447,46 @@ export function SpatialOpenLabView({
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto space-y-1.5 mt-2 pr-1">
-          {availableAssets.map(({ asset, unlocked, locked }) => {
-            const Icon = assetIcon(asset.id);
-            return (
-              <button
-                key={asset.id}
-                type="button"
-                onClick={() => {
-                  if (!unlocked) {
-                    setHint(locked?.hint || 'Bu asset yopiq. O\'qituvchi rejimi barchasini ochadi.');
-                    return;
-                  }
-                  const p = findSpawnPoint();
-                  addAsset(makeSpawnAsset(asset, { x: p.x, y: 0, z: p.z }));
-                }}
-                title={unlocked ? asset.description : locked?.hint}
-                className={`w-full text-left rounded-xl border px-2.5 py-2 flex items-center gap-2 transition-colors ${
-                  unlocked
-                    ? 'border-white/10 bg-white/[0.025] hover:border-amber-400/45 hover:bg-white/[0.05]'
-                    : 'border-white/5 bg-black/25 opacity-80'
-                }`}
-              >
-                <span
-                  className="w-7 h-7 rounded-lg shrink-0 flex items-center justify-center border border-white/10"
-                  style={{ color: colorCss(asset.color), backgroundColor: `${colorCss(asset.color)}22` }}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[11px] font-semibold text-crisp truncate">{asset.name}</span>
-                  <span className="block text-[10px] text-slate-400 truncate">
-                    {unlocked ? `${asset.mass ?? 0} kg` : `yopiq • ${locked?.topicId ?? ''}`}
+          {availableAssets.map(({ asset, unlocked, locked, completed, total }) => (
+            <button
+              key={asset.id}
+              type="button"
+              onClick={() => {
+                if (!unlocked) {
+                  setLockedAsset(asset);
+                  return;
+                }
+                const p = findSpawnPoint();
+                addAsset(makeSpawnAsset(asset, { x: p.x, y: 0, z: p.z }));
+              }}
+              title={unlocked ? asset.description : locked?.hint}
+              className={`w-full text-left rounded-xl border px-2.5 py-2 flex items-center gap-2 transition-colors ${
+                unlocked
+                  ? 'border-white/10 bg-white/[0.025] hover:border-amber-400/45 hover:bg-white/[0.05]'
+                  : 'border-white/5 bg-black/25 opacity-60 grayscale'
+              }`}
+            >
+              <span className="relative w-8 h-8 rounded-lg shrink-0 flex items-center justify-center border border-white/10" style={{ color: colorCss(asset.color), backgroundColor: `${colorCss(asset.color)}22` }}>
+                <AssetIcon name={asset.icon || asset.type} className="w-4 h-4" />
+                {!unlocked && (
+                  <span className="absolute inset-0 flex items-center justify-center rounded-lg bg-black/55">
+                    <Lock className="h-3.5 w-3.5 text-rose-200" />
                   </span>
-                </span>
-                {unlocked ? (
-                  <LockOpen className="w-3.5 h-3.5 text-emerald-400/80 shrink-0" />
-                ) : (
-                  <Lock className="w-3.5 h-3.5 text-rose-300/80 shrink-0" />
                 )}
-              </button>
-            );
-          })}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[11px] font-semibold text-crisp truncate">{asset.name}</span>
+                <span className="block text-[10px] text-slate-400 truncate">
+                  {unlocked ? `${asset.mass ?? 0} kg` : `${completed}/${total} topshiriq`}
+                </span>
+              </span>
+              {unlocked ? (
+                <LockOpen className="w-3.5 h-3.5 text-emerald-400/80 shrink-0" />
+              ) : (
+                <Lock className="w-3.5 h-3.5 text-rose-300/80 shrink-0" />
+              )}
+            </button>
+          ))}
         </div>
 
         <div className="mt-2 rounded-lg bg-black/35 px-2.5 py-2 text-[10px] leading-relaxed text-slate-400">
@@ -562,8 +556,8 @@ export function SpatialOpenLabView({
             </div>
 
             <div className="rounded-xl border border-white/10 bg-black/35 p-3 text-[11px] leading-relaxed text-slate-400">
-              <div className="font-bold text-slate-200 mb-1">Vektorlar</div>
-              Tanlangan ob\'ekt uchun ko\'chk strelka — tezlik (moviy), sariq strelka — kuch/thrust. Kamera drag bilan aylanadi.
+              <div className="font-bold text-slate-200 mb-1">Vektorlar va Transform</div>
+              Tanlangan ob\'ekt uchun ko\'chk strelka — tezlik (moviy), sariq strelka — kuch/thrust. Ob\'ektni bosib tanlab, TransformControls bilan X/Y/Z o\'tirish cho\'tkichlari bilan sudrab o\'zgartirish mumkin; kamera drag bilan aylanadi.
             </div>
           </div>
         )}
@@ -639,6 +633,58 @@ export function SpatialOpenLabView({
         <div className="absolute top-20 left-1/2 -translate-x-1/2 z-30 animate-card-enter">
           <div className="glass-panel rounded-xl px-3.5 py-2 text-xs text-amber-100 border border-amber-400/35 max-w-[min(90vw,560px)] text-center">
             {hint}
+          </div>
+        </div>
+      )}
+
+      {/* Locked asset popover */}
+      {lockedPopover && (
+        <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/65 p-4">
+          <div className="w-full max-w-md rounded-2xl border border-amber-400/35 bg-[#0B0817] p-4 shadow-2xl">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-rose-300/90">Yopiq asset</div>
+                <h2 className="mt-0.5 text-sm font-bold text-crisp">{lockedPopover.title}</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLockedAsset(null)}
+                className="rounded-lg p-1 text-slate-400 hover:text-crisp"
+                aria-label="Yopish"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-3 space-y-2 text-[11px] leading-relaxed text-slate-300">
+              <p>
+                <span className="font-bold text-amber-200">Nima? </span>
+                {lockedPopover.whatUz}
+              </p>
+              <p>
+                <span className="font-bold text-amber-200">Eksperiment: </span>
+                {lockedPopover.experimentUz}
+              </p>
+              <div className="rounded-lg border border-amber-400/25 bg-amber-500/10 px-2.5 py-2 text-amber-100">
+                <span className="font-bold">Unlock talabi: </span>
+                {lockedPopover.requirementText}
+              </div>
+              <p className="text-slate-400">
+                Navbatdagi mavzu: <span className="text-crisp">{lockedPopover.topicTitle}</span>
+                {lockedPopover.page ? ` • bet ${lockedPopover.page}` : ''}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                onGoToTopic?.(lockedPopover.topicId);
+                setLockedAsset(null);
+              }}
+              className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-amber-400 px-3 py-2 text-[11px] font-bold text-black hover:bg-amber-300"
+            >
+              Mavzuga o'tish
+            </button>
           </div>
         </div>
       )}

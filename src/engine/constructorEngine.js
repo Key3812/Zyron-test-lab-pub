@@ -55,6 +55,11 @@ function makeBody(asset) {
     thrustDir: new THREE.Vector3(...(asset.thrustDir || [0, 0, -1])).normalize(),
     initialVelocity: new THREE.Vector3(...(asset.initialVelocity || [0, 0, 0])),
     fieldStrength: Number(asset.fieldStrength) || 0,
+    muStatic: Number(asset.muStatic ?? (type === 'sphere' ? 0.05 : type === 'cart' ? 0.15 : 0.55)),
+    muKinetic: Number(asset.muKinetic ?? (type === 'sphere' ? 0.03 : type === 'cart' ? 0.08 : 0.35)),
+    muRolling: Number(asset.muRolling ?? (type === 'sphere' ? 0.01 : type === 'cart' ? 0.02 : 0.02)),
+    restitution: Number(asset.restitution ?? 0.72),
+    angularVelocity: new THREE.Vector3(),
   };
 
   if (asset.type === 'spring' || asset.type === 'rope' || asset.type === 'pendulum') {
@@ -74,6 +79,11 @@ function makeBody(asset) {
     static: body.static,
     anchor: body.anchor ? body.anchor.clone() : null,
     restLength: body.restLength,
+    angularVelocity: body.angularVelocity.clone(),
+    muStatic: body.muStatic,
+    muKinetic: body.muKinetic,
+    muRolling: body.muRolling,
+    restitution: body.restitution,
   };
 
   return body;
@@ -157,6 +167,11 @@ export function resetBodyInWorld(world, id) {
   if (snap.anchor) body.anchor = snap.anchor.clone();
   else body.anchor = null;
   if (typeof snap.restLength === 'number') body.restLength = snap.restLength;
+  if (snap.angularVelocity) body.angularVelocity.copy(snap.angularVelocity);
+  if (typeof snap.muStatic === 'number') body.muStatic = snap.muStatic;
+  if (typeof snap.muKinetic === 'number') body.muKinetic = snap.muKinetic;
+  if (typeof snap.muRolling === 'number') body.muRolling = snap.muRolling;
+  if (typeof snap.restitution === 'number') body.restitution = snap.restitution;
   if (body.type === 'launcher') body.velocity.copy(body.initialVelocity);
   return body;
 }
@@ -172,6 +187,11 @@ export function captureDesign(world) {
     static: b.static,
     anchor: b.anchor ? b.anchor.clone() : null,
     restLength: b.restLength,
+    angularVelocity: b.angularVelocity.clone(),
+    muStatic: b.muStatic,
+    muKinetic: b.muKinetic,
+    muRolling: b.muRolling,
+    restitution: b.restitution,
   }));
 }
 
@@ -189,6 +209,11 @@ export function resetWorld(world) {
     if (snap.anchor) body.anchor = snap.anchor.clone();
     else body.anchor = null;
     if (typeof snap.restLength === 'number') body.restLength = snap.restLength;
+    if (snap.angularVelocity) body.angularVelocity.copy(snap.angularVelocity);
+    if (typeof snap.muStatic === 'number') body.muStatic = snap.muStatic;
+    if (typeof snap.muKinetic === 'number') body.muKinetic = snap.muKinetic;
+    if (typeof snap.muRolling === 'number') body.muRolling = snap.muRolling;
+    if (typeof snap.restitution === 'number') body.restitution = snap.restitution;
     if (body.type === 'launcher') body.velocity.copy(body.initialVelocity);
   }
   world.time = 0;
@@ -308,11 +333,17 @@ function resolveBoxBox(a, b) {
 }
 
 function applyGroundFriction(body, h, world) {
+  if (body.static) return;
   const speedH = Math.hypot(body.velocity.x, body.velocity.z);
   if (speedH <= 1e-6) return;
-  const maxSlowdown = world.friction * body.mass * world.gravity * h;
-  const reduction = Math.min(speedH, maxSlowdown / body.mass);
-  const scale = speedH > 1e-6 ? (speedH - reduction) / speedH : 1;
+
+  // G'uvoy va sharda yutish (rolling) qarshiligi; blokda kinetik siljish.
+  const mu = body.type === 'cart' || body.type === 'sphere'
+    ? body.muRolling ?? 0.02
+    : body.muKinetic ?? world.friction;
+  const decel = mu * world.gravity;
+  const drop = Math.min(speedH, decel * h);
+  const scale = Math.max(0, (speedH - drop) / speedH);
   body.velocity.x *= scale;
   body.velocity.z *= scale;
 }
@@ -347,6 +378,37 @@ function resolveRampCollision(body, ramp, h, world) {
     const scale = Math.max(0, 1 - reduction / speedT);
     body.velocity.addScaledVector(tangent, -body.velocity.dot(tangent) * (1 - scale));
   }
+}
+
+function resolveBodyRamp(body, ramp, h, world) {
+  if (body.static || ramp.static === false) return;
+  const length = ramp.size.x;
+  const height = ramp.size.y;
+  if (length <= 0 || height <= 0) return;
+
+  const local = body.position.clone().sub(ramp.position).applyQuaternion(ramp.quaternion.clone().invert());
+  const halfL = length / 2;
+  if (local.x < -halfL || local.x > halfL) return;
+
+  const surfaceY = (height / length) * (local.x + halfL);
+  const r = body.radius ?? body.halfExtents.y;
+  const penetration = surfaceY - (local.y - r);
+  if (penetration <= 0.0005) return;
+
+  const localNormal = new THREE.Vector3(-height, length, 0).normalize();
+  const normal = localNormal.clone().applyQuaternion(ramp.quaternion);
+  resolveManifold(body, ramp, normal, penetration);
+
+  const tangent = new THREE.Vector3(length, height, 0).normalize().applyQuaternion(ramp.quaternion);
+  const vT = body.velocity.dot(tangent);
+  if (Math.abs(vT) < 1e-6) return;
+  const mu = body.type === 'sphere' || body.type === 'cart'
+    ? body.muRolling ?? 0.02
+    : body.muKinetic ?? world.friction;
+  const maxSlide = mu * body.mass * world.gravity * h;
+  const reduction = Math.min(Math.abs(vT), maxSlide / body.mass);
+  const scale = Math.max(0, 1 - reduction / Math.abs(vT));
+  body.velocity.addScaledVector(tangent, -vT * (1 - scale));
 }
 
 function integrateBody(body, h, world) {
@@ -404,18 +466,18 @@ function supportBodyOnRamps(body, world) {
   if (body.static) return;
   for (const ramp of world.bodies) {
     if (ramp.type !== 'ramp' || ramp.static === false) continue;
-    if (ramp.quaternion.lengthSq() < 0.999 || ramp.quaternion.w < 0.999) continue;
     const length = ramp.size.x;
     const height = ramp.size.y;
     if (length <= 0 || height <= 0) continue;
-    const local = body.position.clone().sub(ramp.position);
+    const local = body.position.clone().sub(ramp.position).applyQuaternion(ramp.quaternion.clone().invert());
     const halfL = length / 2;
     if (local.x < -halfL || local.x > halfL) continue;
     const surfaceY = (height / length) * (local.x + halfL);
     const halfH = body.radius ?? body.halfExtents.y;
     const bottom = local.y - halfH;
-    if (bottom < surfaceY + 0.01 && bottom > -0.6) {
-      body.position.y = ramp.position.y + surfaceY + halfH;
+    if (bottom < surfaceY + 0.01 && bottom > surfaceY - 1.0) {
+      const target = local.clone().setY(surfaceY + halfH).applyQuaternion(ramp.quaternion).add(ramp.position);
+      body.position.copy(target);
       if (body.velocity.y < 0) body.velocity.y = 0;
     }
   }
@@ -445,6 +507,18 @@ function stepWorld(world, h) {
       body.position.y = body.radius ?? body.halfExtents.y;
       if (body.velocity.y < 0) body.velocity.y = -body.velocity.y * RESTITUTION;
     }
+
+    // Shar: yonida aylanma (I = 2/5 mR²) va yuqori tezlikda aylanadigan koeffitsiyent.
+    if (body.type === 'sphere' && body.radius != null && body.position.y - body.radius <= 0.05) {
+      const r = body.radius;
+      const omega = new THREE.Vector3(-body.velocity.z / r, 0, body.velocity.x / r);
+      if (omega.lengthSq() > 1e-10) {
+        const axis = omega.clone().normalize();
+        const angle = omega.length() * h;
+        body.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axis, angle));
+      }
+      body.angularVelocity.copy(omega);
+    }
   }
 
   // to'qnashuvlar
@@ -453,7 +527,14 @@ function stepWorld(world, h) {
       const a = world.bodies[i];
       const b = world.bodies[j];
       if (a.static && b.static) continue;
-      if (a.type === 'ramp' || b.type === 'ramp') continue;
+      if (a.type === 'ramp') {
+        resolveBodyRamp(b, a, h, world);
+        continue;
+      }
+      if (b.type === 'ramp') {
+        resolveBodyRamp(a, b, h, world);
+        continue;
+      }
       if (a.type === 'sphere' && b.type === 'sphere') resolveSphereSphere(a, b);
       else if (a.type === 'sphere') resolveSphereBox(a, b);
       else if (b.type === 'sphere') resolveSphereBox(b, a);
