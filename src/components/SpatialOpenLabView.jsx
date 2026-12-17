@@ -514,7 +514,7 @@ export function SpatialOpenLabView({
         {selectedAsset && selectedBody ? (
           <div className="flex flex-col min-h-0 flex-1">
             <div className="flex items-center justify-between gap-2 px-1 pb-2">
-              <h2 className="text-xs font-bold text-crisp">Ob\'ekt inspectori</h2>
+              <h2 className="text-xs font-bold text-crisp">Ob'ekt inspectori</h2>
               <button
                 type="button"
                 onClick={() => setSelectedId(null)}
@@ -541,7 +541,7 @@ export function SpatialOpenLabView({
               <div className="flex items-center gap-1.5 font-bold text-amber-200 mb-1">
                 <Wand2 className="w-3.5 h-3.5" /> Qanday quriladi?
               </div>
-              Chap paneldagi assetni bosang yoki eskizda shakl chizing. Ob\'ektga bosib massa, tezlik, kuch, statik/dinamik holatni o\'zgartiring.
+              Chap paneldagi assetni bosang yoki eskizda shakl chizing. Ob'ektga bosib massa, tezlik, kuch, statik/dinamik holatni o'zgartiring.
             </div>
 
             <WorldSettingsBar
@@ -552,13 +552,13 @@ export function SpatialOpenLabView({
 
             <div className="rounded-xl border border-white/10 bg-black/35 p-3 text-[11px] leading-relaxed text-slate-400">
               <div className="font-bold text-slate-200 mb-1">Simulyatsiya</div>
-              Start — qurilma ishga tushadi. Pause — to\'xtatish. Reset — yig\'mish holatiga qaytarish,
-              lekin qo\'shilgan ob\'ektlar saqlanadi. Tahrirda simulyatsiya avtomatik to\'xtaydi.
+              Start — qurilma ishga tushadi. Pause — to'xtatish. Reset — yig'mish holatiga qaytarish,
+              lekin qo'shilgan ob'ektlar saqlanadi. Tahrirda simulyatsiya avtomatik to'xtaydi.
             </div>
 
             <div className="rounded-xl border border-white/10 bg-black/35 p-3 text-[11px] leading-relaxed text-slate-400">
               <div className="font-bold text-slate-200 mb-1">Vektorlar va Transform</div>
-              Tanlangan ob\'ekt uchun ko\'chk strelka — tezlik (moviy), sariq strelka — kuch/thrust. Ob\'ektni bosib tanlab, TransformControls bilan X/Y/Z o\'tirish cho\'tkichlari bilan sudrab o\'zgartirish mumkin; kamera drag bilan aylanadi.
+              Tanlangan ob'ekt uchun ko'chk strelka — tezlik (moviy), sariq strelka — kuch/thrust. Ob'ektni bosib tanlab, TransformControls bilan X/Y/Z o'tirish cho'tkichlari bilan sudrab o'zgartirish mumkin; kamera drag bilan aylanadi.
             </div>
           </div>
         )}
@@ -623,7 +623,7 @@ export function SpatialOpenLabView({
               <span className="text-slate-400">E:</span> {telemetry?.E_total ?? '0.0'} J
             </span>
             <span className="hidden lg:inline text-slate-400">
-              {assets.length} ob\'ekt
+              {assets.length} ob'ekt
             </span>
           </div>
         </div>

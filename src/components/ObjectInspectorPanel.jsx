@@ -109,7 +109,7 @@ export function ObjectInspectorPanel({ asset, body, gravity = 9.81, onChange, on
           <NumField label="Z" value={body.position.z} onChange={(v) => onChange({ position: [body.position.x, body.position.y, v] })} />
         </div>
         <div className="rounded-lg border border-amber-400/20 bg-amber-500/10 px-2 py-1.5 text-[10px] leading-relaxed text-amber-100">
-          TransformControls chiziqlari bo\'yicha sudrab ham o\'zgartiriladi; kamera aylanishi to\'xtatiladi.
+          TransformControls chiziqlari bo'yicha sudrab ham o'zgartiriladi; kamera aylanishi to'xtatiladi.
         </div>
         <div className="grid grid-cols-3 gap-1.5">
           <NumField label="RX" value={euler.x} onChange={(v) => onChange({ rotation: [v, euler.y, euler.z] })} step="0.01" />
